@@ -5,6 +5,7 @@ import { tr, type SiteLocale } from '@/lib/consulting/content';
 import { ui } from '@/lib/consulting/ui';
 import { track } from '@/lib/consulting/analytics';
 import { useSiteLocale } from '@/app/i18n/language-provider';
+import type { ReactNode } from 'react';
 
 /**
  * Booking page on SaaSolution's own RSViP Online scheduler.
@@ -18,6 +19,19 @@ export const BOOKING_URL = 'https://meet.saasolution.es/othmanderaz?layout=colum
 
 /** The scheduler accepts `locale` (en, es, nl, ar, pt, fr, de), so it opens in the language the visitor is reading. */
 export const bookingUrl = (locale: SiteLocale) => `${BOOKING_URL}&locale=${locale}`;
+
+export function BookingButton({ lang, children, className = 'cx-btn', location }: {
+  lang: Lang; children: ReactNode; className?: string; location: string;
+}) {
+  const { locale } = useSiteLocale();
+  const tl: SiteLocale = lang === 'es' ? 'es' : locale;
+  return (
+    <a className={className} href={bookingUrl(tl)} target="_blank" rel="noopener" data-i18n-skip
+      onClick={() => track('booking_click', { location, locale: tl })}>
+      {children}
+    </a>
+  );
+}
 
 export function BookingCard({ lang }: { lang: Lang }) {
   const { locale } = useSiteLocale();

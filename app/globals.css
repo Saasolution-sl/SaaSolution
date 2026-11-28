@@ -381,6 +381,10 @@ html[dir="rtl"] .edge-code-block,html[dir="rtl"] .edge-code-block * { direction:
 .np-actions a { padding:13px 22px; border-radius:99px; background:#b4381a; color:white; font-size:13px; font-weight:800; }
 .np-actions a:hover { background:#962c12; }
 .np-actions button { border:0; background:none; color:#5b606d; font-size:13px; font-weight:700; cursor:pointer; padding:10px 4px; }
+.project-visual.nfticket { background:#11182d; }
+.nfticket-art { object-fit:cover; padding:8%; }
+.consultancy-gateway { min-height:70vh; display:grid; place-content:center; gap:18px; padding:40px; text-align:center; }
+.consultancy-gateway a { font-weight:900; text-decoration:underline; text-underline-offset:5px; }
 @keyframes np-fade { from { opacity:0; } }
 @keyframes np-rise { from { opacity:0; transform:translateY(24px) scale(.97); } }
 @media (prefers-reduced-motion:reduce) { .np-overlay,.np-card { animation:none; } }

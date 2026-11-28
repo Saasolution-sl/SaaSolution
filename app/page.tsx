@@ -23,6 +23,7 @@ const projects: Project[] = [
   { name: 'hospitalityOS', detail: 'Multilingual hotel website and brand platform', tone: 'hospitalityos', href: 'https://hospitalityos.es/en', external: true, image: '/projects/hospitalityos.svg', imageAlt: 'HospitalityOS official network mark' },
   { name: 'HospitalityTV', detail: 'A smarter in-room guest experience', tone: 'hospitalitytv', href: 'https://hospitalitytv.es/en', external: true, image: '/projects/hospitalitytv.png', imageAlt: 'HospitalityTV guest-screen preview' },
   { name: 'Viyra', detail: 'International workflow automation', tone: 'pink' },
+  { name: 'NFTicketservice', detail: 'Digital ticketing, access and high-trust event credentials', tone: 'nfticket', href: 'https://nfticketservice.com', external: true, image: '/projects/placeholders/first-line-ai.svg', imageAlt: 'NFTicketservice digital ticketing platform' },
 ];
 
 const methods = [
@@ -42,7 +43,6 @@ export default function CompanyHome() {
           <a href="#about">About</a>
           <a href="#work">Products</a>
           <ConsultingLink page="landing" label={{ en: 'Consulting', es: 'Consultoría' }} />
-          <Link href="/consultancy">Strategic consultancy</Link>
           <a href="#method">Method</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -120,7 +120,7 @@ export default function CompanyHome() {
       </section>
 
       <section className="company-products">
-        <div className="product-count"><span>Seven products</span><b>07</b><p>One obsession with craft.</p></div>
+        <div className="product-count"><span>Eight products</span><b>08</b><p>One obsession with craft.</p></div>
         <div className="company-product-list">
           {projects.map((project, index) => project.href ? (
             <a href={project.href} key={project.name} {...(project.external ? { target: '_blank', rel: 'noopener' } : {})}><span>{project.name}</span><i>{String(index + 1).padStart(2, '0')}</i></a>
@@ -160,7 +160,6 @@ export default function CompanyHome() {
             <ConsultingLink page="public" label={homeSection.links[1].label} />
             <ConsultingLink page="private" label={homeSection.links[2].label} />
             <ConsultingLink page="healthcheck" label={homeSection.links[3].label} />
-            <Link href="/consultancy">Strategic consultancy</Link>
             <a href="/careers">Careers / Vacancies</a>
             <a href="/partners">Partners</a>
             <a href="mailto:hello@saasolution.es">Contact</a>
