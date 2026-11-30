@@ -95,9 +95,9 @@ export const companyPages: SitePage[] = [
   },
   {
     slug: 'privacy', group: 'legal', eyebrow: 'Legal', title: 'Privacy',
-    intro: 'How SaaSolutions SL handles personal data on this website.', updated: UPDATED,
+    intro: 'How SaaSolution SL handles personal data on this website.', updated: UPDATED,
     sections: [
-      { title: 'Controller', paragraphs: [`SaaSolutions SL, Ceuta, Spain, is responsible for personal data collected through this website. Contact: ${EMAIL}.`] },
+      { title: 'Controller', paragraphs: [`SaaSolution SL, Ceuta, Spain, is responsible for personal data collected through this website. Contact: ${EMAIL}.`] },
       { title: 'What we collect', paragraphs: [], list: ['Information you send us when you email or apply to a programme (name, email, organisation, message).', 'Basic technical data such as IP address, browser and pages visited, used to operate and secure the site.', 'Your language preference, stored in your browser.'] },
       { title: 'Why we use it', paragraphs: ['To reply to enquiries, run beta programmes, operate and secure the site, meet legal obligations, and improve our services. Where the GDPR applies, our legal bases are contract, consent, legal obligation and legitimate interests.'] },
       { title: 'Sharing and retention', paragraphs: ['We share data only with service providers that host or operate the site and our communications, and where legally required. We keep data only as long as needed for the purpose collected.'] },
@@ -109,8 +109,8 @@ export const companyPages: SitePage[] = [
     slug: 'terms', group: 'legal', eyebrow: 'Legal', title: 'Terms',
     intro: 'Terms for using the SaaSolutions website.', updated: UPDATED,
     sections: [
-      { title: 'Use of the site', paragraphs: ['This website provides information about SaaSolutions SL and its products. You agree to use it lawfully and not to disrupt it or attempt unauthorised access.'] },
-      { title: 'Intellectual property', paragraphs: ['Content, logos and designs on this site belong to SaaSolutions SL or its licensors. You may not reproduce them without permission, except as allowed by law.'] },
+      { title: 'Use of the site', paragraphs: ['This website provides information about SaaSolution SL and its products. You agree to use it lawfully and not to disrupt it or attempt unauthorised access.'] },
+      { title: 'Intellectual property', paragraphs: ['Content, logos and designs on this site belong to SaaSolution SL or its licensors. You may not reproduce them without permission, except as allowed by law.'] },
       { title: 'No warranty', paragraphs: ['The site is provided “as is”. Product descriptions are informative and may change. To the extent permitted by law, we are not liable for indirect or consequential losses arising from use of the site.'] },
       { title: 'Products and services', paragraphs: ['Use of individual products is governed by their own terms, for example SaaSolution Drive at /drive/terms, or by a signed agreement.'] },
       { title: 'Governing law', paragraphs: ['These terms are governed by Spanish law, without prejudice to mandatory consumer protections in your country of residence.'] },
@@ -131,7 +131,7 @@ export const companyPages: SitePage[] = [
     slug: 'legal', group: 'legal', eyebrow: 'Legal', title: 'Legal notice',
     intro: 'Company information for a website operated from Spain.', updated: UPDATED,
     sections: [
-      { title: 'Operator', paragraphs: ['SaaSolutions SL, registered office in Ceuta, Spain.', `Contact: ${EMAIL}.`] },
+      { title: 'Operator', paragraphs: ['SaaSolution SL, registered office in Ceuta, Spain.', `Contact: ${EMAIL}.`] },
       { title: 'Registration details', paragraphs: ['Company registry data, tax identification number (NIF/CIF) and registered address should be added here by the company before this notice is relied on, as required by Spanish law (LSSI-CE).'] },
       { title: 'Related documents', paragraphs: ['See Privacy at /privacy, Terms at /terms and Cookies at /cookies.'] },
     ],

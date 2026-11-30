@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     title: 'Strategic IT Consultancy & Secure Software Engineering | SaaSolution',
     description: 'Secure digital ecosystems, engineered around your business and supported for the long term.',
     url: '/consultancy',
-    siteName: 'SaaSolutions SL',
+    siteName: 'SaaSolution SL',
     type: 'website',
   },
   twitter: { card: 'summary_large_image', title: 'Strategic IT Consultancy | SaaSolution', description: 'Technology-independent consultancy and secure software engineering from Ceuta, Spain.' },
@@ -63,7 +63,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Service',
   name: 'Strategic IT consultancy and custom software engineering',
-  provider: { '@type': 'Organization', name: 'SaaSolutions SL', url: 'https://saasolution.es' },
+  provider: { '@type': 'Organization', name: 'SaaSolution SL', url: 'https://saasolution.es' },
   areaServed: ['Ceuta', 'Spain', 'International'],
   serviceType: ['IT consultancy', 'Custom software development', 'Cybersecurity consultancy', 'Multilingual web development', 'Managed IT infrastructure'],
   url: 'https://saasolution.es/consultancy',
@@ -172,14 +172,14 @@ export default function ConsultancyPage() {
 
       <section className="consult-markets">
         <article className="market-smb"><span>Small business modernisation</span><h2>Enterprise-grade engineering. Accessible to ambitious businesses.</h2><p>Professional websites, appointment systems, portals, automation, multilingual experiences and intuitive administration for retailers, self-employed professionals, restaurants, hospitality and local service businesses.</p><ul><li>Rapid, transparent delivery milestones</li><li>SEO and AI discovery optimisation</li><li>Included documentation and optional training</li><li>Secure hosting and technical continuity options</li></ul><BookingLink>Let&apos;s modernise your business ↗</BookingLink></article>
-        <article className="market-enterprise"><span>Public sector & enterprise</span><h2>Technology built for organisations that cannot compromise on trust.</h2><p>Custom engineering for organisations with complex requirements, guided by digital sovereignty, GDPR-aware architecture, transparent governance, operational resilience, data portability and sustainable infrastructure.</p><p>SaaSolutions SL is a technology company established in Ceuta with international ambitions. We intend to contribute to local transformation, expertise, innovation and future employment without claiming government contracts, partnerships, accreditations or independently verified certifications.</p><BookingLink>Discuss your requirements ↗</BookingLink></article>
+        <article className="market-enterprise"><span>Public sector & enterprise</span><h2>Technology built for organisations that cannot compromise on trust.</h2><p>Custom engineering for organisations with complex requirements, guided by digital sovereignty, GDPR-aware architecture, transparent governance, operational resilience, data portability and sustainable infrastructure.</p><p>SaaSolution SL is a technology company established in Ceuta with international ambitions. We intend to contribute to local transformation, expertise, innovation and future employment without claiming government contracts, partnerships, accreditations or independently verified certifications.</p><BookingLink>Discuss your requirements ↗</BookingLink></article>
       </section>
 
       <section className="consult-final" id="contact">
         <p>Long-term technology partnership</p><h2>Your business deserves more than a website.<br /><em>It deserves a technology partner.</em></h2><div><p>Build your digital future with a partner that understands software engineering, cybersecurity, rapid development and long-term operational excellence.</p><strong>We manage the technical complexity so you can focus on running your business.</strong></div><div className="consult-actions"><BookingLink className="consult-button primary">Schedule your initial consultation <span>↗</span></BookingLink><Link className="consult-button secondary" href="/#work">Explore our technology solutions <span>↗</span></Link></div>
       </section>
 
-      <footer className="consult-footer"><Link href="/">SaaSolutions SL</Link><p>Strategic consultancy · Secure software engineering · Ceuta, Spain</p><div><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:hello@saasolution.es">Contact</a></div></footer>
+      <footer className="consult-footer"><Link href="/">SaaSolution SL</Link><p>Strategic consultancy · Secure software engineering · Ceuta, Spain</p><div><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:hello@saasolution.es">Contact</a></div></footer>
     </main>
   );
 }
