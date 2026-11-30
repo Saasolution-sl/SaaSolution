@@ -41,7 +41,7 @@ export function EdgeFooter() {
         <section><h3>Company</h3><Link href="/">SaaSolutions home</Link><a href="mailto:hello@saasolution.es?subject=SaaSolution%20Drive%20Edge%20enterprise%20deployment">Enterprise enquiry</a><a href="mailto:hello@saasolution.es">Contact SaaSolution</a><Link href="/drive/privacy">Privacy</Link></section>
       </div>
       <div className="edge-footer-bottom">
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
         <span>Edge v0.2.0-beta.1 is a limited technical beta. It is not a production backup service and has no uptime or recovery SLA.</span>
       </div>
     </footer>

@@ -97,7 +97,7 @@ export default function ConnectGridPage() {
       <footer className={styles.footer}>
         <div><b>SaaSolutions</b><p>Practical software for international markets.</p></div>
         <nav aria-label="ConnectGrid footer navigation"><Link href="/">Home</Link><a href="#products">Products</a><a href="#core">ConnectGrid Core</a><Link href="/privacy">Privacy</Link><a href="mailto:hello@saasolution.es">Contact</a></nav>
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
       </footer>
     </main>
   );

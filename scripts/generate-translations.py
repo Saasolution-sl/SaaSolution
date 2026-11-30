@@ -34,7 +34,7 @@ PROTECTED = (
     "SaaSolution Drive Edge",
     "SaaSolution Drive",
     "Drive",
-    "SaaSolutions SL",
+    "SaaSolution SL",
     "SaaSolutions",
     "hospitalityOS",
     "HospitalityOps",

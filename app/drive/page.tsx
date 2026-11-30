@@ -176,7 +176,7 @@ export default function Home() {
 
       <section className="final-cta">
         <span className="cta-orbit" aria-hidden="true" />
-        <p>Built by SaaSolutions SL · Ceuta, Spain</p>
+        <p>Built by SaaSolution SL · Ceuta, Spain</p>
         <h2>Private cloud storage.<br /><em>Made pleasantly simple.</em></h2>
         <a className="light-button" href="mailto:hello@saasolution.es">Talk to SaaSolutions <span>↗</span></a>
       </section>

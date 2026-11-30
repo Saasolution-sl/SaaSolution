@@ -132,8 +132,8 @@ async function deliver(data: ConsultationRequest, id: string) {
       replyTo: config.to,
       subject: es ? `Hemos recibido su consulta (${id})` : `We have received your enquiry (${id})`,
       text: es
-        ? `Hola ${oneLine(data.fullName)},\n\nHemos recibido su solicitud (referencia ${id}). Nuestro equipo la revisará y le responderá para concertar una primera conversación.\n\nSu mensaje se ha enviado únicamente por correo electrónico a SaaSolution; no se almacena en este sitio web. Puede solicitar el acceso, la rectificación o la supresión de sus datos escribiendo a ${config.to}.\n\nSaaSolutions SL`
-        : `Hello ${oneLine(data.fullName)},\n\nWe have received your request (reference ${id}). Our team will review it and reply to arrange an initial conversation.\n\nYour message was sent to SaaSolution by email only; it is not stored on this website. You can ask for access, correction or deletion of your data by writing to ${config.to}.\n\nSaaSolutions SL`,
+        ? `Hola ${oneLine(data.fullName)},\n\nHemos recibido su solicitud (referencia ${id}). Nuestro equipo la revisará y le responderá para concertar una primera conversación.\n\nSu mensaje se ha enviado únicamente por correo electrónico a SaaSolution; no se almacena en este sitio web. Puede solicitar el acceso, la rectificación o la supresión de sus datos escribiendo a ${config.to}.\n\nSaaSolution SL`
+        : `Hello ${oneLine(data.fullName)},\n\nWe have received your request (reference ${id}). Our team will review it and reply to arrange an initial conversation.\n\nYour message was sent to SaaSolution by email only; it is not stored on this website. You can ask for access, correction or deletion of your data by writing to ${config.to}.\n\nSaaSolution SL`,
     });
   } catch {
     acknowledged = false;

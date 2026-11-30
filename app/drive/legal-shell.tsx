@@ -20,7 +20,7 @@ export default function LegalShell({ title, intro, children }: { title: string; 
       </header>
       <article className="legal-document">
         <div className="legal-title">
-          <p>App legal · SaaSolutions SL</p>
+          <p>App legal · SaaSolution SL</p>
           <h1>{title}</h1>
           <div><span>{intro}</span><small>Last updated: 25 August 2026</small></div>
         </div>
@@ -30,7 +30,7 @@ export default function LegalShell({ title, intro, children }: { title: string; 
       <footer className="legal-footer">
         <LegalBrand />
         <div><a href="/drive/privacy">Privacy Policy</a><a href="/drive/terms">Terms &amp; Conditions</a><a href="mailto:hello@saasolution.es">Contact</a></div>
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
       </footer>
     </main>
   );

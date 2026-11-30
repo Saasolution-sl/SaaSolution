@@ -41,7 +41,7 @@ export function ConsultingShell({ lang, page, crumbs, children, structured }: {
     <div className="cx" lang={lang === 'es' ? 'es' : undefined}>
       <a className="cx-skip" href="#main">{tr(ui.skip, lang)}</a>
       <header className="cx-header">
-        <Link href="/" className="cx-brand" aria-label="SaaSolutions SL">SaaSolutions <sup>SL</sup></Link>
+        <Link href="/" className="cx-brand" aria-label="SaaSolution SL">SaaSolutions <sup>SL</sup></Link>
         <nav aria-label={tr(ui.mainNav, lang)} className="cx-nav">
           {nav.map((n) => <a key={n.page} href={pathFor(lang, n.page)} aria-current={n.page === page ? 'page' : undefined}>{tr(n.label, lang)}</a>)}
         </nav>

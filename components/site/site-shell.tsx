@@ -18,7 +18,7 @@ export default function SiteShell({ page }: { page: SitePage }) {
       </header>
       <article className="legal-document">
         <div className="legal-title">
-          <p>{page.eyebrow} · SaaSolutions SL{page.status ? ` · ${page.status}` : ''}</p>
+          <p>{page.eyebrow} · SaaSolution SL{page.status ? ` · ${page.status}` : ''}</p>
           <h1>{page.title}</h1>
           <div><span>{page.intro}</span>{page.updated ? <small>Last updated: {page.updated}</small> : <small />}</div>
         </div>
@@ -41,9 +41,9 @@ export default function SiteShell({ page }: { page: SitePage }) {
         )}
       </article>
       <footer className="legal-footer">
-        <span className="legal-brand"><b>SaaSolutions SL</b></span>
+        <span className="legal-brand"><b>SaaSolution SL</b></span>
         <div>{footerLinks.map(([l, h]) => <a key={l} href={h}>{l}</a>)}</div>
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
       </footer>
     </main>
   );

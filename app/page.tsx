@@ -191,7 +191,7 @@ export default function CompanyHome() {
             <a href="/legal">Legal notice</a>
           </section>
         </div>
-        <div className="footer-bottom"><small>© 2026 SaaSolutions SL · Ceuta, Spain</small><span>Spain · Mediterranean · Africa · South America · UAE/GCC · Southeast Asia · Europe</span></div>
+        <div className="footer-bottom"><small>© 2026 SaaSolution SL · Ceuta, Spain</small><span>Spain · Mediterranean · Africa · South America · UAE/GCC · Southeast Asia · Europe</span></div>
       </footer>
     </main>
   );
