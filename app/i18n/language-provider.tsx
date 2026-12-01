@@ -5,6 +5,7 @@ import translations from './translations.json';
 import manualOverrides from './manual-overrides.json';
 import consultingTranslations from '../../lib/consulting/translations.json';
 import { equivalentPath } from '../../lib/consulting/routes';
+import { mnEquivalentPath } from '../../lib/media-network/routes';
 
 export type Locale = 'en' | 'es' | 'nl' | 'ar' | 'pt' | 'fr' | 'de';
 
@@ -84,6 +85,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     // /es pages are Spanish; /en pages are English (or the visitor's chosen non-Spanish language, translated on screen).
     if (fromPath === 'es') supported = 'es';
     else if (fromPath === 'en' && supported === 'es') supported = 'en';
+    // Media Network: /es/media-network is Spanish; /media-network is English (Spanish visitors are offered the /es URL via the switcher).
+    if (/^\/media-network(\/|$)/.test(window.location.pathname) && supported === 'es') supported = 'en';
     const updateTimer = window.setTimeout(() => updateLocale(supported ?? 'en'), 0);
     return () => window.clearTimeout(updateTimer);
   }, []);
@@ -103,6 +106,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (current && current !== target) {
       const destination = equivalentPath(window.location.pathname, target);
       if (destination) { window.location.assign(destination); return; }
+    }
+    // Media Network pages also exist natively in English and Spanish.
+    if (/^\/(es\/)?media-network(\/|$)/.test(window.location.pathname)) {
+      const mnTarget = nextLocale === 'es' ? 'es' : 'en';
+      const mnDestination = mnEquivalentPath(window.location.pathname, mnTarget);
+      if (mnDestination && mnDestination !== window.location.pathname) { window.location.assign(mnDestination); return; }
     }
     updateLocale(nextLocale);
   }, []);

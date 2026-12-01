@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { allPages, pagePath } from '../components/site/pages-content';
 import { absoluteUrl, alternateLanguages, langs, pageKeys } from '../lib/consulting/routes';
+import { mnAlternates, mnLangs, mnPageKeys, mnUrl } from '../lib/media-network/routes';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://saasolution.es';
@@ -18,6 +19,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly' as const,
       priority: key === 'landing' ? 0.9 : 0.8,
       alternates: { languages: alternateLanguages(key) },
+    }))),
+    ...mnLangs.flatMap((lang) => mnPageKeys.map((key) => ({
+      url: mnUrl(lang, key),
+      changeFrequency: 'weekly' as const,
+      priority: key === 'landing' ? 0.9 : key === 'advertise' || key === 'partners' ? 0.8 : 0.6,
+      alternates: { languages: mnAlternates(key) },
     }))),
     ...allPages.map((p) => ({ url: `${baseUrl}${pagePath(p)}`, changeFrequency: 'monthly' as const, priority: p.group === 'legal' ? 0.3 : 0.5 })),
   ];

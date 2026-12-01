@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { DriveLanguageSwitcher } from './i18n/language-provider';
 import { NewProductPopup } from './new-product-popup';
 import { ConsultingLink, HomeConsultingSection } from '../components/consulting/client-bits';
+import { MediaNetworkLink } from '../components/media-network/home-link';
 import { homeSection } from '../lib/consulting/content';
 
 type Project = {
@@ -42,6 +43,7 @@ export default function CompanyHome() {
           <a href="#about">About</a>
           <a href="#work">Products</a>
           <ConsultingLink page="landing" label={{ en: 'Consulting', es: 'Consultoría' }} />
+          <MediaNetworkLink />
           <a href="#method">Method</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -170,6 +172,7 @@ export default function CompanyHome() {
             <a href="https://staging.deliciousfitness.eu" target="_blank" rel="noopener">Delicious Fitness</a>
             <a href="https://hospitalitytv.es/en" target="_blank" rel="noopener">HospitalityTV</a>
             <a href="https://rsviponline.com" target="_blank" rel="noopener">RSViP Online</a>
+            <MediaNetworkLink />
             <a href="/drive">SaaSolution Drive</a>
             <a href="/drive/edge">SaaSolution Drive Edge / NAS</a>
           </section>

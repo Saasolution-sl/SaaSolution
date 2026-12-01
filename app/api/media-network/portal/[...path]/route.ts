@@ -1,0 +1,153 @@
+import { z } from 'zod';
+import { MAX_FILES_PER_CAMPAIGN, MAX_UPLOAD_BYTES } from '@/lib/media-network/creatives';
+import { mailerReady, sendMail, usingDevOutbox } from '@/lib/media-network/mailer';
+import * as portal from '@/lib/media-network/portal';
+import { clientAddress, hasTrustedOrigin, rateLimited } from '@/lib/media-network/security';
+import { confirmVerification, issueVerification } from '@/lib/media-network/service';
+import { read, transaction } from '@/lib/media-network/store';
+import { acceptUpload, creativeMimes } from '@/lib/media-network/uploads';
+import { fail, json, readJson } from '@/lib/media-network/http';
+
+export const runtime = 'nodejs';
+
+/**
+ * Self-service portal API for advertisers and media partners.
+ * Sign-in = a one-time code e-mailed to an address that already verified a campaign or an approved partner application.
+ * The session is a signed, 8-hour, HttpOnly, SameSite=Strict cookie; every call re-derives what that e-mail may see.
+ * Sign-in never reveals whether an address has an account.
+ */
+const COOKIE = 'mn_portal';
+const cookiePath = '/api/media-network/portal';
+const setCookie = (value: string, maxAgeSec: number) =>
+  `${COOKIE}=${value}; Path=${cookiePath}; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Strict${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
+
+function sessionEmail(request: Request): string | null {
+  const raw = request.headers.get('cookie') ?? '';
+  const match = raw.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
+  return portal.readSession(match?.slice(COOKIE.length + 1));
+}
+
+const resultToResponse = (r: portal.PortalResult | { ok: false; error: 'invalid' }) =>
+  r.ok ? json({ ok: true }) : fail(r.error, r.error === 'notFound' ? 404 : r.error === 'invalid' ? 400 : 409);
+
+async function login(request: Request) {
+  const body = await readJson(request, z.object({ email: z.email().max(254), locale: z.enum(['en', 'es']).default('en') }));
+  if (!body.ok) return body.response;
+  const email = body.data.email.toLowerCase();
+  const subject = portal.portalSubject(email);
+  const outcome = await transaction((tx) => {
+    if (!portal.identityFor(tx, email).advertiser && portal.identityFor(tx, email).partnerIds.length === 0) return null; // unknown address: do nothing, say nothing
+    return issueVerification(tx, 'portal', subject, email);
+  });
+  let devCode: string | undefined;
+  if (outcome && 'code' in outcome) {
+    const es = body.data.locale === 'es';
+    try {
+      if (mailerReady()) {
+        await sendMail({
+          to: email,
+          subject: es ? 'Su código de acceso — SaaSolution Media Network' : 'Your sign-in code — SaaSolution Media Network',
+          text: es ? `Su código de acceso es ${outcome.code}. Caduca en 15 minutos.\n\nSi no lo ha solicitado, ignore este mensaje.\n\nSaaSolutions SL, Ceuta, España`
+            : `Your sign-in code is ${outcome.code}. It expires in 15 minutes.\n\nIf you did not request it, ignore this message.\n\nSaaSolutions SL, Ceuta, Spain`,
+        });
+      }
+    } catch { /* identical response either way */ }
+    if (usingDevOutbox()) devCode = outcome.code; // development without SMTP only
+  }
+  return json({ sent: true, ...(devCode ? { devCode } : {}) });
+}
+
+async function verify(request: Request) {
+  const body = await readJson(request, z.object({ email: z.email().max(254), code: z.string().regex(/^\d{6}$/) }));
+  if (!body.ok) return body.response;
+  const email = body.data.email.toLowerCase();
+  const result = await transaction((tx) => confirmVerification(tx, portal.portalSubject(email), body.data.code));
+  if (result !== 'ok') return fail(result === 'locked' ? 'locked' : result, result === 'locked' ? 429 : 400);
+  const res = json({ signedIn: true });
+  res.headers.append('Set-Cookie', setCookie(portal.createSession(email), Math.floor(portal.SESSION_TTL_MS / 1000)));
+  return res;
+}
+
+async function dispatch(request: Request, segments: string[]) {
+  const method = request.method;
+  if (rateLimited(`mn-portal:${clientAddress(request)}`, 900, 15 * 60_000)) return fail('rateLimit', 429);
+  // Every state-changing call must come from our own origin (the cookie is also SameSite=Strict).
+  if (method !== 'GET' && !hasTrustedOrigin(request)) return fail('origin', 403);
+  const path = segments.join('/');
+
+  if (method === 'POST' && path === 'login') return rateLimited(`mn-portal-login:${clientAddress(request)}`, 8, 15 * 60_000) ? fail('rateLimit', 429) : login(request);
+  if (method === 'POST' && path === 'verify') return rateLimited(`mn-portal-verify:${clientAddress(request)}`, 15, 15 * 60_000) ? fail('rateLimit', 429) : verify(request);
+  if (method === 'POST' && path === 'logout') { const res = json({ signedOut: true }); res.headers.append('Set-Cookie', setCookie('', 0)); return res; }
+
+  const email = sessionEmail(request);
+  if (!email) return fail('unauthorized', 401);
+
+  try {
+    if (method === 'GET' && path === 'me') {
+      return json(await read((tx) => {
+        const id = portal.identityFor(tx, email);
+        return { email, advertiser: id.advertiser, partners: id.partnerIds.map((pid) => ({ id: pid, name: tx.get('partners', pid)?.name ?? pid })) };
+      }));
+    }
+    if (method === 'GET' && path === 'campaigns') return json({ campaigns: await read((tx) => portal.advertiserCampaigns(tx, email)) });
+
+    const camp = /^campaigns\/([\w-]+)(?:\/(.+))?$/.exec(path);
+    if (camp) {
+      const [, id, rest] = camp;
+      if (method === 'GET' && !rest) {
+        const v = await read((tx) => portal.advertiserCampaign(tx, email, id));
+        return v ? json(v) : fail('notFound', 404);
+      }
+      const actions: Record<string, (tx: Parameters<Parameters<typeof transaction>[0]>[0]) => portal.PortalResult> = {
+        'quote/accept': (tx) => portal.acceptQuote(tx, email, id), 'quote/decline': (tx) => portal.declineQuote(tx, email, id),
+        pause: (tx) => portal.pauseCampaign(tx, email, id), resume: (tx) => portal.resumeCampaign(tx, email, id), resubmit: (tx) => portal.resubmitCampaign(tx, email, id),
+      };
+      if (method === 'POST' && rest && actions[rest]) return resultToResponse(await transaction((tx) => actions[rest](tx)));
+
+      if (method === 'POST' && rest === 'uploads') {
+        if (Number(request.headers.get('content-length') || '0') > MAX_UPLOAD_BYTES + 64 * 1024) return fail('tooLarge', 413);
+        const count = await read((tx) => portal.canUpload(tx, email, id)?.creativeIds.length ?? null);
+        if (count === null) return fail('notFound', 404);
+        if (count >= MAX_FILES_PER_CAMPAIGN) return fail('tooManyFiles', 409);
+        let file: File | null = null;
+        try { const f = (await request.formData()).get('file'); file = f instanceof File ? f : null; } catch { return fail('unreadable', 400); }
+        if (!file) return fail('unreadable', 400);
+        const accepted = await acceptUpload(file, creativeMimes);
+        if (!accepted.ok) return fail(accepted.error, accepted.error === 'tooLarge' ? 413 : 400);
+        if (accepted.scan === 'infected') return fail('infected', 422);
+        const creative = await transaction((tx) => {
+          const c = portal.canUpload(tx, email, id);
+          return c ? portal.addPortalCreative(tx, c, { filename: file!.name, storageKey: accepted.storageKey, sha256: accepted.sha256, meta: { ...accepted.sniffed, bytes: accepted.buffer.length }, scan: accepted.scan }) : null;
+        });
+        return creative ? json({ id: creative.id, filename: creative.filename, issues: creative.issues, scan: creative.scan }, 201) : fail('notFound', 404);
+      }
+      if (method === 'DELETE' && rest === 'uploads') {
+        const creativeId = new URL(request.url).searchParams.get('creativeId') ?? '';
+        return resultToResponse(await transaction((tx) => portal.removePortalCreative(tx, email, id, creativeId)));
+      }
+    }
+
+    const part = /^partner\/([\w-]+)(?:\/placements\/([\w-]+))?$/.exec(path);
+    if (part) {
+      const [, pid, plc] = part;
+      if (method === 'GET' && !plc) {
+        const v = await read((tx) => portal.partnerOverview(tx, email, pid));
+        return v ? json(v) : fail('notFound', 404);
+      }
+      if (method === 'PATCH' && plc) {
+        const b = await readJson(request, z.object({ allowedCategories: z.array(z.string().max(40)).max(30).optional(), restrictedCategories: z.array(z.string().max(40)).max(30).optional(), hold: z.boolean().optional() }));
+        if (!b.ok) return b.response;
+        return resultToResponse(await transaction((tx) => portal.partnerUpdatePlacement(tx, email, pid, plc, b.data)));
+      }
+    }
+    return fail('notFound', 404);
+  } catch {
+    return fail('server', 500);
+  }
+}
+
+type Ctx = { params: Promise<{ path: string[] }> };
+export const GET = async (r: Request, { params }: Ctx) => dispatch(r, (await params).path);
+export const POST = async (r: Request, { params }: Ctx) => dispatch(r, (await params).path);
+export const PATCH = async (r: Request, { params }: Ctx) => dispatch(r, (await params).path);
+export const DELETE = async (r: Request, { params }: Ctx) => dispatch(r, (await params).path);
