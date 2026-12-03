@@ -67,6 +67,11 @@ async function syncMedia(manifest) {
     try {
       const res = await fetch(absoluteUrl(API, item.mediaPath), { cache: 'no-store', referrerPolicy: 'no-referrer' });
       if (!res.ok) continue;
+      if(item.sha256) {
+        const digest=await crypto.subtle.digest('SHA-256',await res.clone().arrayBuffer());
+        const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+        if(hex!==item.sha256) continue;
+      }
       await cache.put(keyReq(id), res);
     } catch { /* retry on the next sync */ }
   }
@@ -151,9 +156,11 @@ async function showItem(item) {
   }
   URL.revokeObjectURL(url);
   if (completed) {
-    queue.push({ placementId: item.placementId, campaignId: item.campaignId, creativeId: item.creativeId, at: new Date(startedMs).toISOString() });
+    queue.push({ placementId: item.placementId, campaignId: item.campaignId, creativeId: item.creativeId, at: new Date(startedMs).toISOString(),
+      endedAt:new Date(nowMs()).toISOString(),bookingSlot:item.bookingSlot,mediaHash:item.sha256 });
     queue = pruneQueue(queue, nowMs());
     store.set('queue', queue);
+    void flush();
   }
   return completed;
 }
@@ -162,9 +169,10 @@ async function playLoop() {
   for (;;) {
     if (Date.now() - startedAt > 24 * 3600_000) { location.reload(); return; } // daily refresh keeps long-running kiosks healthy
     const ctx = context();
-    const items = ctx && envelope ? playableItems(envelope.manifest, ctx) : [];
+    const items = ctx && envelope ? playableItems(envelope.manifest, ctx).filter(item=>!item.bookingSlot ||
+      ctx.now+item.slotSeconds*1000<=Date.parse(item.validUntil)) : [];
     const item = scheduler.pick(items);
-    if (!item) { $('stage').replaceChildren(); notice(store.get('token') ? '' : 'This screen is not paired yet. In the Media Network admin console choose “Pair screen” and open the link on this device.'); await sleep(3000); continue; }
+    if (!item) { $('stage').replaceChildren(); notice(store.get('token') ? '' : 'This screen is not paired yet. In the Media Network admin console choose “Pair screen” and open the link on this device.'); await sleep(envelope?.manifest.items.some(i=>i.bookingSlot)?250:3000); continue; }
     const ok = await showItem(item).catch(() => false);
     if (!ok) await sleep(1000); // never spin on a broken item
   }

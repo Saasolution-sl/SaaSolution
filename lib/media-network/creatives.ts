@@ -102,7 +102,7 @@ export function validateAgainstSpec(meta: CreativeMeta, spec: PlacementSpec): st
  */
 export function scanBuffer(buf: Buffer, timeoutMs = 15_000): Promise<'clean' | 'infected' | 'scan_failed' | 'pending_scan'> {
   // Local development only (refused in production): lets the full workflow run without a ClamAV daemon.
-  if (process.env.MEDIA_NETWORK_SCAN_DEV_BYPASS === '1' && process.env.NODE_ENV !== 'production') return Promise.resolve('clean');
+  if (process.env.MEDIA_MARKETPLACE_MODE !== 'sandbox' && process.env.MEDIA_NETWORK_SCAN_DEV_BYPASS === '1' && process.env.NODE_ENV !== 'production') return Promise.resolve('clean');
   const host = process.env.MEDIA_NETWORK_CLAMD_HOST;
   if (!host) return Promise.resolve('pending_scan');
   const port = Number(process.env.MEDIA_NETWORK_CLAMD_PORT || 3310);

@@ -9,8 +9,14 @@ export function isValidTimeZone(tz: string): boolean {
 
 type Parts = { y: number; mo: number; d: number; h: number; mi: number; s: number; wd: number };
 
+const formatters=new Map<string,Intl.DateTimeFormat>();
 function partsInZone(ms: number, tz: string): Parts {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' });
+  let f=formatters.get(tz);
+  if(!f) {
+    f=new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' });
+    if(formatters.size>=512) formatters.clear();
+    formatters.set(tz,f);
+  }
   const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
   return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, s: +p.second, wd };

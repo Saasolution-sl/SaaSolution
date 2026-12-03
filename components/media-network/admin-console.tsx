@@ -10,7 +10,7 @@ import { industryKeys } from '@/lib/media-network/types';
  * a scoped API key plus the TOTP code for administrative roles. Every action is authorised again on the server.
  */
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const tabs = ['Channels', 'Campaigns', 'Partners', 'Inventory', 'Leads', 'Reports', 'Audit', 'Privacy'] as const;
+const tabs = ['Channels', 'Campaigns', 'Partners', 'Inventory', 'Marketplace', 'Leads', 'Reports', 'Audit', 'Privacy'] as const;
 type Tab = (typeof tabs)[number];
 
 export function AdminConsole() {
@@ -63,6 +63,7 @@ export function AdminConsole() {
       {tab === 'Campaigns' && <Campaigns call={call} />}
       {tab === 'Partners' && <Partners call={call} />}
       {tab === 'Inventory' && <Inventory call={call} />}
+      {tab === 'Marketplace' && <SandboxGovernance call={call}/>}
       {tab === 'Leads' && <Leads call={call} />}
       {tab === 'Reports' && <Reports call={call} />}
       {tab === 'Audit' && <Audit call={call} />}
@@ -72,6 +73,29 @@ export function AdminConsole() {
 }
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Json }>;
+function SandboxGovernance({call}:{call:Call}) {
+  const [data,reload]=useLoad(call,'v1/marketplace');
+  const [id,setId]=useState(''),[rate,setRate]=useState(''),[version,setVersion]=useState(''),[result,setResult]=useState(''),[sim,setSim]=useState(false);
+  if(!data) return <p>Sandbox marketplace configuration requires a pricing administrator.</p>;
+  const list=data.placements as Json[];
+  const placement=list.find(p=>p.id===id);
+  async function save(simulate:boolean) {
+    if(!placement?.tariff) return;
+    const tariff={...placement.tariff,hourlyMinor:Number(rate),version};
+    const answer=await call('v1/placements/'+id+'/tariff','POST',{expectedVersion:placement.tariff.version,tariff,simulate});
+    setResult(answer.ok?(simulate?'Simulated peak rates by demand tier (minor units): '+answer.data.example.map((v:Json)=>v.peakHourlyMinor).join(', '):'Sandbox tariff activated.'):String(answer.data.error));
+    setSim(simulate && answer.ok);
+    if(answer.ok && !simulate) await reload();
+  }
+  return <section><h2>MediaHQ · Sandbox pricing</h2>
+    <label>Placement <select value={id} onChange={e=>{setId(e.target.value);setSim(false);setResult('');setRate(String(list.find(p=>p.id===e.target.value)?.tariff?.hourlyMinor ?? ''));}}><option value="">Select a placement</option>{list.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    {placement?.tariff && <fieldset><legend>{placement.tariff.version}</legend><label>New version <input value={version} onChange={e=>{setVersion(e.target.value);setSim(false);}}/></label>
+    <label>Hourly rate in minor units <input type="number" min="1" value={rate} onChange={e=>{setRate(e.target.value);setSim(false);}}/></label>
+    <button className="mn-btn" onClick={()=>save(true)}>Simulate</button> <button className="mn-btn" disabled={!sim} onClick={()=>save(false)}>Activate sandbox version</button></fieldset>}
+    <p role="status">{result}</p><h3>Operational exceptions</h3><ul>{[...data.exceptions,...data.deadLetters].map((e:Json)=><li key={e.id}>{e.id} · {e.status ?? e.topic}</li>)}</ul>
+    <h3>MediaInsights</h3>{data.observations.length===0?<p>No audience measurements have been supplied.</p>:<table className="mn-table"><thead><tr><th>Placement</th><th>Metric</th><th>Value</th><th>Source</th></tr></thead><tbody>{data.observations.map((o:Json)=><tr key={o.placementId+o.reference}><td>{o.placementId}</td><td>{o.metric} · {o.classification}</td><td>{o.value}</td><td>{o.source}</td></tr>)}</tbody></table>}
+  </section>;
+}
 function useLoad(call: Call, path: string) {
   const [data, setData] = useState<Json | null>(null);
   const reload = useCallback(async () => { const r = await call(path); setData(r.ok ? r.data : null); }, [call, path]);

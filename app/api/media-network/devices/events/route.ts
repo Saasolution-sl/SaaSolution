@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { newId, rateLimited, safeEqual, sha256, clientAddress } from '@/lib/media-network/security';
-import { base, transaction } from '@/lib/media-network/store';
+import { rateLimited, safeEqual, sha256, clientAddress } from '@/lib/media-network/security';
+import { transaction } from '@/lib/media-network/store';
+import { recordPlay } from '@/lib/media-network/playback-events';
 import { fail, json, readJson } from '@/lib/media-network/http';
 
 export const runtime = 'nodejs';
 
-const schema = z.object({ plays: z.array(z.object({ placementId: z.string().max(60), campaignId: z.string().max(60), creativeId: z.string().max(60).optional(), at: z.string().datetime() })).max(200) });
+const schema = z.object({ plays: z.array(z.object({ placementId: z.string().max(60), campaignId: z.string().max(60), creativeId: z.string().max(60).optional(),
+  at:z.string().datetime(),endedAt:z.string().datetime().optional(),bookingSlot:z.string().datetime().optional(),mediaHash:z.string().regex(/^[a-f0-9]{64}$/).optional() })).max(200) });
 
 /**
  * Proof-of-play. Only devices that can really report playback should call this (see adapter capabilities). Each accepted
@@ -26,14 +28,8 @@ export async function POST(request: Request) {
     let rejected = 0;
     const now = Date.now();
     for (const p of body.data.plays) {
-      const placement = tx.get('placements', p.placementId);
-      const campaign = tx.get('campaigns', p.campaignId);
-      const at = Date.parse(p.at);
-      const fine = Boolean(placement && campaign && placement.screenId === screen.id && placement.measurement.proofOfPlay && campaign.placementIds.includes(placement.id)
-        && campaign.startUtc && campaign.endUtc && at >= Date.parse(campaign.startUtc) && at < Date.parse(campaign.endUtc) && at <= now + 5 * 60_000 && at >= now - 7 * 86_400_000);
-      if (!fine || !placement || !campaign) { rejected++; continue; }
-      tx.put('events', { ...base(campaign.tenantId, newId('evt')), kind: 'verified_playback', placementId: placement.id, campaignId: campaign.id, creativeId: p.creativeId, at: p.at, deviceId: screen.id });
-      accepted++;
+      if(recordPlay(tx,screen,p,now)) accepted++;
+      else rejected++;
     }
     return { accepted, rejected };
   });

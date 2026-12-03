@@ -27,7 +27,9 @@ export async function GET(request: Request) {
     if (!originAllowed(screen.domain, origin)) return 'origin' as const;
     if (placementBlockers(tx, p).length > 0) return null;
     const now = new Date();
-    const campaigns = tx.list('campaigns', (c) => c.status === 'active' && c.placementIds.includes(p.id) && withinShowingHours(c, p, now)).sort((a, b) => b.priority - a.priority);
+    const at=now.toISOString();
+    const campaigns = tx.list('campaigns', (c) => c.status === 'active' && c.paymentVerified && c.quoteAccepted &&
+      !!c.startUtc && !!c.endUtc && c.startUtc<=at && at<c.endUtc && c.placementIds.includes(p.id) && withinShowingHours(c, p, now)).sort((a, b) => b.priority - a.priority);
     const pick = campaigns[Math.floor(Date.now() / 60_000) % Math.max(1, campaigns.length)]; // simple rotation, one step per minute
     const creative = pick?.creativeIds.map((id) => tx.get('creatives', id)).find((c) => c && c.mime.startsWith('image/') && c.scan === 'clean' && c.review === 'approved');
     if (!pick || !creative) return null;

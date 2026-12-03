@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { approve, BookingError, marketplaceEnabled, ownedCampaign, reserve, selection } from '@/lib/media-network/marketplace';
+import { beginCheckout } from '@/lib/media-network/marketplace-payments';
+import { marketplaceView } from '@/lib/media-network/marketplace-report';
 import { MAX_FILES_PER_CAMPAIGN, MAX_UPLOAD_BYTES } from '@/lib/media-network/creatives';
 import { mailerReady, sendMail, usingDevOutbox } from '@/lib/media-network/mailer';
 import * as portal from '@/lib/media-network/portal';
@@ -94,6 +97,32 @@ async function dispatch(request: Request, segments: string[]) {
     const camp = /^campaigns\/([\w-]+)(?:\/(.+))?$/.exec(path);
     if (camp) {
       const [, id, rest] = camp;
+      if(rest?.startsWith('v1/') && marketplaceEnabled()) {
+        if(method==='POST' && rest==='v1/estimate') {
+          const body=await readJson(request,selection);
+          if(!body.ok) return body.response;
+          const result=await read(tx=>reserve(tx,email,id,body.data,Date.now(),true));
+          return json({currency:result.quote.currency,total:result.quote.totalCents,lines:result.quote.lines});
+        }
+        if(method==='POST' && rest==='v1/quote') {
+          const body=await readJson(request,selection);
+          if(!body.ok) return body.response;
+          const result=await transaction(tx=>reserve(tx,email,id,body.data));
+          return json({quoteId:result.quote.id},201);
+        }
+        if(method==='POST' && rest==='v1/checkout') {
+          const body=await readJson(request,z.strictObject({quoteId:z.string().max(80),confirmations:z.array(z.string().max(30)).length(9)}));
+          if(!body.ok) return body.response;
+          const b=await transaction(tx=>approve(tx,email,id,body.data.quoteId,body.data.confirmations));
+          return json(await beginCheckout(b.id,email));
+        }
+        if(method==='GET' && ['v1/report','v1/confirmation','v1/invoice'].includes(rest)) {
+          const report=await read(tx=>marketplaceView(tx,ownedCampaign(tx,email,id))?.offer);
+          if(!report || (rest==='v1/invoice' && !report.invoice) || (rest==='v1/confirmation' && !report.approvedAt)) return fail('notFound',404);
+          return json({document:rest.slice(3),environment:'Stripe sandbox',campaignId:id,...report},200,
+            {'Content-Disposition':'attachment; filename="'+rest.slice(3)+'-'+id+'.json"'});
+        }
+      }
       if (method === 'GET' && !rest) {
         const v = await read((tx) => portal.advertiserCampaign(tx, email, id));
         return v ? json(v) : fail('notFound', 404);
@@ -128,6 +157,21 @@ async function dispatch(request: Request, segments: string[]) {
     }
 
     const part = /^partner\/([\w-]+)(?:\/placements\/([\w-]+))?$/.exec(path);
+    const insights=/^partner\/([\w-]+)\/placements\/([\w-]+)\/v1\/observations$/.exec(path);
+    if(insights && marketplaceEnabled()) {
+      const [,partnerId,placementId]=insights;
+      const allowed=(tx:Parameters<typeof portal.identityFor>[0])=>{
+        const p=tx.get('placements',placementId);
+        return p && tx.get('locations',p.locationId)?.partnerId===partnerId && portal.identityFor(tx,email).partnerIds.includes(partnerId);
+      };
+      if(method==='GET') return await read(tx=>allowed(tx)?json({observations:tx.list('observations',o=>o.placementId===placementId)}):fail('notFound',404));
+      if(method==='POST') {
+        const {observationSchema,observe}=await import('@/lib/media-network/marketplace-admin');
+        const body=await readJson(request,observationSchema);
+        if(!body.ok) return body.response;
+        return await transaction(tx=>allowed(tx)?json(observe(tx,{id:portal.portalSubject(email),role:'media_partner'},placementId,body.data),201):fail('notFound',404));
+      }
+    }
     if (part) {
       const [, pid, plc] = part;
       if (method === 'GET' && !plc) {
@@ -141,7 +185,8 @@ async function dispatch(request: Request, segments: string[]) {
       }
     }
     return fail('notFound', 404);
-  } catch {
+  } catch (e) {
+    if(e instanceof BookingError) return fail(e.message,e.message==='campaign_not_found'?404:409);
     return fail('server', 500);
   }
 }

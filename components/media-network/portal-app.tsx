@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adCategories } from '@/lib/media-network/catalog';
+import { MarketplaceCheckout } from './marketplace-checkout';
 import { categoryLabels } from '@/lib/media-network/labels';
 import type { Lang } from '@/lib/media-network/routes';
 
@@ -224,7 +225,8 @@ function CampaignDetail({ lang, api, id, onBack }: { lang: Lang; api: Api; id: s
         <div><dt>{tl(T.placements)}</dt><dd>{(c.placements as Json[]).length ? (c.placements as Json[]).map((p) => p.name).join(', ') : tl(T.noPlacements)}</dd></div>
       </dl>
 
-      {q && (
+      {c.marketplace && <MarketplaceCheckout key={c.marketplace.offer?.id ?? c.id} lang={lang} campaignId={id} market={c.marketplace} creatives={c.creatives} reload={load}/>}
+      {q && !c.marketplace?.offer && (
         <section aria-labelledby="quote-h">
           <h3 id="quote-h">{tl(T.quote)} <small className="mn-hint">({q.status})</small></h3>
           <table className="mn-table">

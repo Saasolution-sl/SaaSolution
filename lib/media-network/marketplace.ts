@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { audit } from './audit.ts';
-import { channelByKey, manualReviewCategories } from './catalog.ts';
+import { channelByKey, regulatedCategories } from './catalog.ts';
 import { validateAgainstSpec, type Sniffed } from './creatives.ts';
 import { categoryBlocked, placementBlockers, sameCountry } from './inventory.ts';
 import { base, type Tx } from './store.ts';
@@ -77,8 +77,8 @@ export function candidates(tx: Tx,c: Campaign, now = Date.now()) {
   });
 }
 function verifyMedia(tx: Tx,c: Campaign, placements: Placement[], allowApproval: boolean) {
-  requireBooking(c.data.category && !manualReviewCategories.some(k => k === c.data.category)
-    && !['alcohol','tobacco-vaping'].includes(c.data.category) && !c.data.destinationUrl, 'exceptional_review');
+  requireBooking(c.data.category && !regulatedCategories.some(k => k === c.data.category)
+    && !c.data.destinationUrl, 'exceptional_review');
   requireBooking(c.creativeIds.length >= 1, 'upload_required');
   return c.creativeIds.map(id => {
     const cr = tx.get('creatives',id);
@@ -159,19 +159,20 @@ function makeSlots(c: Campaign, p: Placement,t: Tariff,input: BookingInput,held:
   requireBooking(slots.length,'schedule_closed');
   return {slots, subtotal:roundRatio(sum,180n)};
 }
-export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now = Date.now()) {
+export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now = Date.now(), simulate=false) {
   requireBooking(marketplaceEnabled(),'marketplace_disabled');
   requireBooking(selection.safeParse(input).success,'invalid_selection');
   const c=ownedCampaign(tx,email,id);
-  expireHolds(tx,now);
+  if(!simulate) expireHolds(tx,now);
   requireBooking(['submitted','quoted'].includes(c.status) && !c.paymentVerified && !c.quoteAccepted,'campaign_locked');
   const old=c.quoteId && tx.get('bookings',c.quoteId);
-  requireBooking(!c.quoteId || (old && ['held','expired','failed'].includes(old.status)), 'checkout_in_progress');
+  requireBooking(!c.quoteId || (old && (['held','expired','failed'].includes(old.status) ||
+    (old.status==='pending' && Date.parse(old.expiresAt)<=now))), 'checkout_in_progress');
   const start=Date.parse(c.startUtc ?? ''),end=Date.parse(c.endUtc ?? '');
   requireBooking(start>now && end>start && end-start<=maxPeriod && start%cycleMs===0 && end%cycleMs===0,'five_minute_window_required');
   const eligible = new Set(candidates(tx,c,now).map(p=>p.id));
   requireBooking(input.placementIds.every(pid=>eligible.has(pid)),'placement_unavailable');
-  const {targets,media,fingerprint}=evidence(tx,c,input.placementIds,now,true);
+  const {targets,media,fingerprint}=evidence(tx,c,input.placementIds,now,!simulate);
   requireBooking(new Set(targets.map(x=>x.s.id)).size===targets.length,'duplicate_screen');
   const lines: BookingLine[]=targets.map(({p,t,s,l})=>{
     requireBooking(c.data.currency===t.currency,'currency_mismatch');
@@ -188,7 +189,7 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
   requireBooking(total >= 50 && total <= 99999999,'checkout_amount_out_of_range');
   if(c.data.budget !== undefined) requireBooking(total<=Number(BigInt(Math.trunc(c.data.budget))*100n)+
     Number((String(c.data.budget).split('.')[1] ?? '').padEnd(2,'0').slice(0,2)),'budget_exceeded');
-  if(old && old.status==='held') {
+  if(!simulate && old && old.status==='held') {
     tx.put('bookings',{...old,status:'expired'});
     tx.put('quotes',{...tx.get('quotes',old.id)!,status:'expired'});
   }
@@ -201,6 +202,7 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
   const quote: Quote={...base(c.tenantId,qid),campaignId:id,ownerOrgId:c.ownerOrgId,status:'sent',currency:c.data.currency!,
     totalCents:total,validUntil:expiresAt,lines:lines.map(l=>({placementId:l.placementId,description:l.name,model:'fixed_campaign',
       quantity:1,unitCents:l.subtotal+l.tax,totalCents:l.subtotal+l.tax})),note:'DEMO · Stripe sandbox'};
+  if(simulate) return {booking,quote};
   tx.put('quotes',quote); tx.put('bookings',booking);
   tx.put('campaigns',{...c,quoteId:qid,placementIds:input.placementIds,status:'quoted'});
   notify(tx,c.tenantId,'reservation.held',qid);

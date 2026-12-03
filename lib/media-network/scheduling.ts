@@ -4,6 +4,7 @@ import { capacityIssues, categoryBlocked, deviceKey, placementBlockers } from '.
 import { hmac, signToken } from './security.ts';
 import { nowIso, type Tx } from './store.ts';
 import { zonedLocalToUtc } from './time.ts';
+import { validEvidence } from './marketplace.ts';
 
 const SYSTEM: Actor = { id: 'scheduler', role: 'system' };
 
@@ -14,6 +15,8 @@ export function computeWindow(data: Pick<CampaignData, 'startLocal' | 'endLocal'
 /** Everything that must be true before a campaign may reach screens. Returns reasons when it may not. */
 export function activationBlockers(tx: Tx, c: Campaign): string[] {
   const reasons: string[] = [];
+  const booking = c.quoteId ? tx.get('bookings',c.quoteId) : undefined;
+  if(booking && (booking.status!=='confirmed' || !validEvidence(tx,c,booking))) reasons.push('Marketplace authorization invalid.');
   if (!['approved', 'accepted', 'scheduled', 'active', 'paused'].includes(c.status)) reasons.push(`Campaign status is ${c.status}.`);
   if (!c.quoteAccepted) reasons.push('Quotation/agreement not accepted.');
   if (!c.paymentVerified) reasons.push('Payment not verified.');
@@ -32,7 +35,7 @@ export function activationBlockers(tx: Tx, c: Campaign): string[] {
       if (categoryBlocked(p, c.data.category)) reasons.push(`Placement "${p.name}" does not accept the "${c.data.category}" category.`);
     }
   }
-  reasons.push(...capacityIssues(tx, c));
+  if(!booking) reasons.push(...capacityIssues(tx, c));
   return reasons;
 }
 
@@ -77,7 +80,7 @@ export function suspendCampaign(tx: Tx, actor: Actor, id: string, reason: string
 
 export const leaseHours = () => Math.max(1, Math.min(72, Number(process.env.MEDIA_NETWORK_LEASE_HOURS) || 12));
 
-export type ManifestItem = { campaignId: string; placementId: string; creativeId: string; mime: string; validFrom: string; validUntil: string; priority: number; weight: number; slotSeconds: number; hours: unknown; timeZone: string; mediaPath: string };
+export type ManifestItem = { campaignId: string; placementId: string; creativeId: string; mime: string; validFrom: string; validUntil: string; priority: number; weight: number; slotSeconds: number; hours: unknown; timeZone: string; mediaPath: string; bookingSlot?: string; sha256?: string };
 export type Manifest = { screenId: string; generatedAt: string; leaseExpiresAt: string; syncSeconds: number; items: ManifestItem[]; revoked: string[]; rule: string };
 
 const frequencyWeight = { low: 1, standard: 2, high: 4, exclusive: 8 } as const;
@@ -95,6 +98,23 @@ export function buildManifest(tx: Tx, screenId: string, now = new Date()): { man
     if (placementBlockers(tx, p).length > 0) continue;
     for (const c of tx.list('campaigns', (x) => x.placementIds.includes(p.id) && ['active', 'scheduled'].includes(x.status))) {
       if (!c.startUtc || !c.endUtc || c.endUtc <= t || c.startUtc >= lease.toISOString()) continue;
+      const b=c.quoteId && tx.get('bookings',c.quoteId);
+      if(b) {
+        const line=b.lines.find(l=>l.placementId===p.id);
+        if(b.status!=='confirmed' || !line || !validEvidence(tx,c,b,now.getTime())) continue;
+        const start=Date.parse(c.startUtc);
+        for(const slot of line.slots) {
+          if((slot.at-start)%(b.everyMinutes*60000)!==0) continue;
+          const from=slot.at+slot.offset*1000, until=from+(b.seconds+2)*1000;
+          if(until<=now.getTime() || from>=lease.getTime()) continue;
+          const media=b.media[((slot.at-start)/(b.everyMinutes*60000))%b.media.length];
+          items.push({campaignId:c.id,placementId:p.id,creativeId:media.id,sha256:media.sha256,mime:'image/png',
+            validFrom:new Date(from).toISOString(),validUntil:new Date(until).toISOString(),bookingSlot:new Date(slot.at).toISOString(),
+            slotSeconds:b.seconds,priority:c.priority,weight:1,hours:p.hours,timeZone:p.timeZone,
+            mediaPath:'/api/media-network/media/'+media.id+'?sig='+encodeURIComponent(signToken('media',media.id,lease.getTime()))});
+        }
+        continue;
+      }
       for (const id of c.creativeIds) {
         const cr = tx.get('creatives', id);
         if (!cr || cr.mime === 'application/pdf' || cr.scan !== 'clean' || cr.review !== 'approved') continue;

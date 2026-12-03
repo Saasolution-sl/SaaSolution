@@ -1,7 +1,8 @@
 import { adCategories } from './catalog.ts';
+import { marketplaceView } from './marketplace-report.ts';
 import { audit, type Actor } from './audit.ts';
 import { partnerStatement } from './commercial.ts';
-import { buildTree, pruneTreeToPartner } from './inventory.ts';
+import { buildTree, capacityIssues, pruneTreeToPartner } from './inventory.ts';
 import type { Campaign, Creative, Placement, Quote } from './records.ts';
 import { registerCreative } from './service.ts';
 import { hmac, safeEqual, sha256, signToken } from './security.ts';
@@ -95,6 +96,7 @@ function campaignView(tx: Tx, c: Campaign, withDetail: boolean) {
       clicks: placements.some((p) => p.measurement.clicks) ? events.filter((e) => e.kind === 'click').length : null,
     },
     ...(withDetail ? {
+      marketplace:marketplaceView(tx,c),
       placements: placements.map((p) => ({ name: p.name, status: p.status })),
       creatives: c.creativeIds.map((id) => tx.get('creatives', id)).filter((x): x is Creative => Boolean(x)).map((cr) => ({
         id: cr.id, filename: cr.filename, mime: cr.mime, bytes: cr.bytes, width: cr.width, height: cr.height, issues: cr.issues, scan: cr.scan, review: cr.review,
@@ -121,7 +123,9 @@ export function acceptQuote(tx: Tx, email: string, id: string, now = Date.now())
   if (!owns(c, email)) return { ok: false, error: 'notFound' };
   const q = c.quoteId ? tx.get('quotes', c.quoteId) : undefined;
   if (!q) return { ok: false, error: 'noQuote' };
+  if (tx.get('bookings',q.id)) return { ok:false,error:'badState' };
   if (c.status !== 'quoted' || q.status !== 'sent') return { ok: false, error: 'badState' };
+  if(capacityIssues(tx,c).length) return {ok:false,error:'badState'};
   if (q.validUntil && Date.parse(q.validUntil) < now) {
     tx.put('quotes', { ...q, status: 'expired', updatedAt: nowIso() });
     return { ok: false, error: 'expired' };
@@ -138,6 +142,7 @@ export function declineQuote(tx: Tx, email: string, id: string): PortalResult {
   if (!owns(c, email)) return { ok: false, error: 'notFound' };
   const q = c.quoteId ? tx.get('quotes', c.quoteId) : undefined;
   if (!q) return { ok: false, error: 'noQuote' };
+  if (tx.get('bookings',q.id)) return { ok:false,error:'badState' };
   if (c.status !== 'quoted' || q.status !== 'sent') return { ok: false, error: 'badState' };
   tx.put('quotes', { ...q, status: 'declined', updatedAt: nowIso() });
   audit(tx, actorFor(email, 'advertiser'), 'quote.declined', q.id);
@@ -176,7 +181,8 @@ export function resubmitCampaign(tx: Tx, email: string, id: string): PortalResul
 const uploadStates: Campaign['status'][] = ['submitted', 'in_review', 'changes_requested', 'quoted', 'approved', 'scheduled', 'active', 'paused'];
 export function canUpload(tx: Tx, email: string, id: string): Campaign | null {
   const c = tx.get('campaigns', id);
-  return owns(c, email) && uploadStates.includes(c.status) ? c : null;
+  const booking = c?.quoteId ? tx.get('bookings',c.quoteId) : undefined;
+  return owns(c,email) && uploadStates.includes(c.status) && (!booking || ['held','expired','failed'].includes(booking.status)) ? c : null;
 }
 export const addPortalCreative = registerCreative;
 

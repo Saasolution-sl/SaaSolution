@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const creative = await read((tx) => tx.get('creatives', id));
   if (!creative) return fail('notFound', 404);
   // Unscanned or infected files are never served, even with a valid signature.
-  if (creative.scan === 'infected') return fail('forbidden', 403);
+  if (creative.scan !== 'clean') return fail('forbidden', 403);
   try {
     const body = await readStored(creative.storageKey);
     return new Response(new Uint8Array(body), {

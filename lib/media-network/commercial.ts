@@ -103,6 +103,7 @@ export function partnerStatement(tx: Tx, partnerId: string, from: string, to: st
   const placementIds = new Set(placements.map((p) => p.id));
   const lines: Statement['lines'] = [];
   for (const inv of tx.list('invoices', (i) => i.status === 'paid' && (i.paymentVerifiedAt ?? '') >= from && (i.paymentVerifiedAt ?? '') < to)) {
+    if(tx.get('bookings',inv.quoteId)) continue;
     const quote = tx.get('quotes', inv.quoteId);
     for (const l of quote?.lines ?? []) {
       if (!l.placementId || !placementIds.has(l.placementId)) continue;
@@ -113,6 +114,13 @@ export function partnerStatement(tx: Tx, partnerId: string, from: string, to: st
     }
   }
   const events = tx.list('events', (e) => placementIds.has(e.placementId) && e.at >= from && e.at < to);
+  const entries=tx.list('ledger',e=>e.partnerId===partnerId && e.createdAt>=from && e.createdAt<to);
+  for(const entry of entries.filter(e=>e.kind!=='pending')) {
+    const b=tx.get('bookings',entry.quoteId);
+    const l=b?.lines.find(x=>x.placementId===entry.placementId);
+    if(b && l) lines.push({campaignId:b.campaignId,placementId:l.placementId,currency:entry.currency,
+      invoiceCents:l.subtotal,partnerSharePct:l.partnerBps/100,partnerCents:entry.amount});
+  }
   return {
     partnerId, period: { from, to }, lines, partnerTotalCents: lines.reduce((s, l) => s + l.partnerCents, 0),
     measurement: {

@@ -23,6 +23,8 @@ import {
 import { fail, json, readJson } from '@/lib/media-network/http';
 
 export const runtime = 'nodejs';
+import {configureTariff,observationSchema,observe,tariffChange} from '@/lib/media-network/marketplace-admin';
+import {BookingError,marketplaceEnabled} from '@/lib/media-network/marketplace';
 
 /**
  * Administrative API. Every route declares the permission it needs; the principal comes from a scoped API credential
@@ -75,6 +77,25 @@ const campaignView = (tx: Tx, c: Campaign, withDetail = false) => ({
 });
 
 const routes: RouteDef[] = [
+  {method:'GET',path:'v1/marketplace',permission:'pricing:read',handler:async c=>{
+    if(!staff(c.principal) || !marketplaceEnabled()) return fail('forbidden',403);
+    return json(await read(tx=>({
+      placements:tx.list('placements',p=>!!p.demo).map(p=>({id:p.id,name:p.name,tariff:p.marketplaceTariff})),
+      exceptions:tx.list('bookings',b=>['exception','disputed'].includes(b.status)).map(b=>({id:b.id,status:b.status})),
+      deadLetters:tx.list('automation',e=>e.state==='dead').map(e=>({id:e.id,topic:e.topic})),
+      observations:tx.list('observations').map(o=>({placementId:o.placementId,...o.measurement}))
+    })));
+  }},
+  {method:'POST',path:'v1/placements/:id/tariff',permission:'pricing:write',handler:async c=>{
+    if(!staff(c.principal)) return fail('forbidden',403);
+    const body=await bodyOf(c,tariffChange);if(!body.ok) return body.response;
+    return json(await transaction(tx=>configureTariff(tx,actorOf(c.principal),c.params[0],body.data)));
+  }},
+  {method:'POST',path:'v1/placements/:id/observations',permission:'inventory:write',handler:async c=>{
+    if(!staff(c.principal) || !marketplaceEnabled()) return fail('forbidden',403);
+    const body=await bodyOf(c,observationSchema);if(!body.ok) return body.response;
+    return json(await transaction(tx=>observe(tx,actorOf(c.principal),c.params[0],body.data)),201);
+  }},
   { method: 'GET', path: 'me', permission: 'reports:read', handler: async (c) => json({ id: c.principal.id, name: c.principal.name, role: c.principal.role }) },
 
   /* ---- channel availability ---- */
@@ -164,7 +185,7 @@ const routes: RouteDef[] = [
     const res = await transaction((tx) => {
       const x = tx.get('campaigns', c.params[0]);
       const q = x?.quoteId ? tx.get('quotes', x.quoteId) : undefined;
-      if (!x || !q) return false;
+      if (!x || !q || tx.get('bookings',q.id)) return false;
       tx.put('quotes', { ...q, status: 'accepted', updatedAt: nowIso() });
       tx.put('campaigns', { ...x, status: 'approved', quoteAccepted: true, updatedAt: nowIso() });
       tx.put('invoices', { ...base(x.tenantId, newId('inv')), quoteId: q.id, campaignId: x.id, ownerOrgId: x.ownerOrgId, status: 'issued', totalCents: q.totalCents, currency: q.currency });
@@ -180,7 +201,7 @@ const routes: RouteDef[] = [
     const res = await transaction((tx) => {
       const x = tx.get('campaigns', c.params[0]);
       const inv = tx.list('invoices', (i) => i.campaignId === c.params[0] && i.status === 'issued')[0];
-      if (!x || !inv) return false;
+      if (!x || !inv || tx.get('bookings',inv.quoteId)) return false;
       tx.put('invoices', { ...inv, status: 'paid', paymentVerifiedBy: c.principal.id, paymentVerifiedAt: nowIso(), reference: b.data.reference, updatedAt: nowIso() });
       tx.put('campaigns', { ...x, paymentVerified: true, updatedAt: nowIso() });
       audit(tx, actorOf(c.principal), 'payment.verified', inv.id, { totalCents: inv.totalCents });
@@ -445,8 +466,9 @@ async function dispatch(request: Request, segments: string[]) {
   }
   try {
     return await found.def.handler({ request, principal: auth.principal, params: found.params!, sp: new URL(request.url).searchParams });
-  } catch {
-    return fail('server', 500); // details are deliberately not returned
+  } catch (e) {
+    if(e instanceof BookingError) return fail(e.message,409);
+    return fail('server', 500);
   }
 }
 
