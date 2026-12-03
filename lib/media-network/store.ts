@@ -32,6 +32,7 @@ export const collectionNames: CollectionName[] = [
   'channelConfig', 'partners', 'locations', 'screens', 'placements', 'rateCards', 'campaigns', 'creatives',
   'applications', 'interests', 'quotes', 'invoices', 'leads', 'suppression', 'outreach', 'verifications',
   'events', 'dataRequests', 'audit', 'revocations',
+  'bookings', 'automation', 'ledger',
 ];
 
 /* ---------------- JSON-file adapter ---------------- */

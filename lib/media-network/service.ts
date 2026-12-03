@@ -2,7 +2,7 @@ import { channelByKey } from './catalog.ts';
 import { audit, type Actor } from './audit.ts';
 import { classifySubmission } from './commercial.ts';
 import { type CreativeMeta, validateAgainstSpec, safeDisplayName } from './creatives.ts';
-import { categoryBlocked, channelStatus, networkKilled, placementBlockers } from './inventory.ts';
+import { categoryBlocked, channelStatus, networkKilled, placementBlockers, sameCountry } from './inventory.ts';
 import type { Campaign, CampaignData, Creative, PartnerApplication, Verification } from './records.ts';
 import { campaignSchema, type PartnerInput } from './schemas.ts';
 import { computeWindow } from './scheduling.ts';
@@ -125,7 +125,8 @@ export function submitCampaign(tx: Tx, c: Campaign, fieldErrors: (e: import('zod
   // Placements of the selected channels in the selected country/city that can actually take a campaign today.
   const placementIds = tx.list('placements', (p) =>
     d.channels.includes(p.channelKey) && placementBlockers(tx, p).length === 0 && !categoryBlocked(p, d.category) &&
-    (tx.get('locations', p.locationId)?.city.toLowerCase() === d.city.toLowerCase())).map((p) => p.id);
+    (tx.get('locations', p.locationId)?.city.toLowerCase() === d.city.toLowerCase()) &&
+    sameCountry(tx.get('locations',p.locationId)?.country,d.country)).map((p) => p.id);
 
   const draft: Campaign = { ...c, data: d as CampaignData, startUtc: window.startUtc, endUtc: window.endUtc, placementIds };
   let classification;

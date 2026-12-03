@@ -3,6 +3,7 @@ import type {
 } from './types.ts';
 import type { HourWindow } from './time.ts';
 import type { PlacementSpec } from './catalog.ts';
+import type { AutomationEvent, Booking, LedgerEntry, Tariff } from './marketplace-types.ts';
 
 type Base = { id: string; tenantId: string; createdAt: string; updatedAt: string; demo?: boolean };
 
@@ -28,6 +29,7 @@ export type Placement = Base & {
   estimatedWeeklyAudience?: number;
   /** The partner paused this placement from the portal (their own control, independent of network status). */
   partnerHold?: boolean;
+  marketplaceTariff?: Tariff;
 };
 export type RateCard = Base & { placementId?: string; channelKey?: ChannelKey; model: CommercialModel; currency: string; amountCents: number; label?: string; partnerSharePct?: number };
 
@@ -90,13 +92,14 @@ export type Suppression = Base & { emailHash: string; reason: 'unsubscribed' | '
 export type Outreach = Base & { leadId: string; templateKey: string; language: 'en' | 'es'; subject: string; body: string; status: 'draft' | 'approved' | 'sent' | 'blocked'; blockedReason?: string; approvedBy?: string; sentAt?: string };
 
 export type Verification = Base & { subjectKind: 'campaign' | 'partner' | 'portal'; subjectId: string; email: string; codeHash: string; expiresAt: string; attempts: number; consumed: boolean };
-export type MediaEvent = Base & { kind: 'verified_playback' | 'measured_impression' | 'click'; placementId: string; campaignId: string; creativeId?: string; at: string; deviceId?: string };
+export type MediaEvent = Base & { kind: 'verified_playback' | 'measured_impression' | 'click'; placementId: string; campaignId: string; creativeId?: string; at: string; deviceId?: string; bookingSlot?: string; endedAt?: string; mediaHash?: string };
 export type DataRequest = Base & { kind: 'access' | 'erasure' | 'rectification'; email: string; status: 'open' | 'in_progress' | 'completed' | 'rejected'; dueBy: string; note?: string };
 export type AuditEntry = Base & { seq: number; at: string; actor: string; role: Role | 'public' | 'system' | 'device'; action: string; target?: string; detail?: Record<string, unknown>; prevHash: string; hash: string };
 /** Revocation list consulted by device manifests so offline players drop revoked ads at lease end. */
 export type Revocation = Base & { campaignId: string; reason: string; at: string };
 
 export type Collections = {
+  bookings: Booking; automation: AutomationEvent; ledger: LedgerEntry;
   channelConfig: ChannelConfig; partners: PartnerOrg; locations: Location; screens: Screen; placements: Placement;
   rateCards: RateCard; campaigns: Campaign; creatives: Creative; applications: PartnerApplication; interests: Interest;
   quotes: Quote; invoices: Invoice; leads: Lead; suppression: Suppression; outreach: Outreach;

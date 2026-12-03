@@ -30,6 +30,17 @@ export function setChannelStatus(tx: Tx, actor: Actor, key: ChannelKey, status: 
 }
 
 /* ---------------- hierarchy ---------------- */
+export function sameCountry(left: string | undefined, right: string | undefined) {
+  const names=(value: string | undefined)=>{
+    const raw=value?.trim() ?? '';
+    const forms=[raw.toLocaleLowerCase()];
+    if(/^[a-z]{2}$/i.test(raw)) for(const lang of ['en','es']) {
+      forms.push(new Intl.DisplayNames(lang,{type:'region'}).of(raw.toUpperCase())!.toLocaleLowerCase());
+    }
+    return forms;
+  };
+  return Boolean(left && right && names(left).some(name=>names(right).includes(name)));
+}
 
 export type TreeNode = { level: 'network' | 'country' | 'city' | 'partner' | 'location' | 'screen' | 'placement'; id: string; name: string; status?: AvailabilityStatus; demo?: boolean; adapter?: string; children: TreeNode[] };
 
@@ -100,6 +111,11 @@ export function capacityIssues(tx: Tx, campaign: Campaign): string[] {
   for (const pid of campaign.placementIds) {
     const p = tx.get('placements', pid);
     if (!p) { issues.push(`Placement ${pid} no longer exists.`); continue; }
+    const booked=tx.list('bookings',b=>b.campaignId!==campaign.id && (b.status==='confirmed' ||
+      (['held','pending'].includes(b.status) && Date.parse(b.expiresAt)>Date.now())) &&
+      b.lines.some(l=>l.screenId===p.screenId && l.slots.some(s=>s.at<Date.parse(campaign.endUtc ?? '') &&
+        s.at+300000>Date.parse(campaign.startUtc ?? ''))));
+    if(booked.length) issues.push('Reserved playback capacity on '+p.name+'.');
     const concurrent = tx.list('campaigns', (c) => c.id !== campaign.id && consumesCapacity(c) && c.placementIds.includes(pid) && overlaps(c, campaign)).length;
     if (concurrent >= p.maxConcurrentCampaigns) issues.push(`Placement "${p.name}" is at capacity (${p.maxConcurrentCampaigns}) for these dates.`);
   }
