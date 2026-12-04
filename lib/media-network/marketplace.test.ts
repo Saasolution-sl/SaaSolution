@@ -17,7 +17,7 @@ import {readBytes} from './http.ts';
 import {configurePackage,observationSchema,observe} from './marketplace-admin.ts';
 import {demoImageHash,seedMarketplaceDemo} from './marketplace-demo.ts';
 import {buildManifest,sweep} from './scheduling.ts';
-import {marketplaceView} from './marketplace-report.ts';
+import {campaignDocument,marketplaceView} from './marketplace-report.ts';
 import {settleDelivery} from './marketplace-operations.ts';
 import {recordPlay} from './playback-events.ts';
 import {acceptCacheReceipt} from './device-receipts.ts';
@@ -229,6 +229,9 @@ test('verified payment provisions once; valid proof earns delivery; replay, inco
   await transaction(tx=>{
     const c=campaign(tx);const {booking}=reserve(tx,email,c.id,options(),now);
     approve(tx,email,c.id,booking.id,[...confirmations],now);
+    const approvalDocument=campaignDocument(tx,tx.get('campaigns',c.id)!,'confirmation',now);
+    assert.ok(approvalDocument);
+    assert.equal(campaignDocument(tx,tx.get('campaigns',c.id)!,'invoice',now),null);
     const s=payFixture(booking.id,tx);
     assert.throws(()=>reconcilePayment(tx,{...s,amount_total:1},now),/mismatch/);
     process.env.MEDIA_MARKETPLACE_BOOKINGS_PAUSED='1';
@@ -270,6 +273,7 @@ test('verified payment provisions once; valid proof earns delivery; replay, inco
     recordRefund(tx,tx.get('bookings',paid.id)!,100,'EUR');
     assert.equal(balance('earned')+balance('adjustment'),0);
     assert.equal(tx.get('bookings',paid.id)?.status,'refunded');
+    assert.deepEqual(campaignDocument(tx,tx.get('campaigns',c.id)!,'confirmation',at+9*86400000),approvalDocument);
     assert.equal(buildManifest(tx,screen.id,new Date(c.endUtc!)).manifest.items.some(i=>i.campaignId===c.id),false);
     tx.put('screens',screen);
   });

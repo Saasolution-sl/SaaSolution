@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { approve, BookingError, marketplaceEnabled, ownedCampaign, recommend, recommendationInput, reserve, selection } from '@/lib/media-network/marketplace';
 import { beginCheckout } from '@/lib/media-network/marketplace-payments';
-import { marketplaceView } from '@/lib/media-network/marketplace-report';
+import { campaignDocument, type DocumentKind } from '@/lib/media-network/marketplace-report';
 import { MAX_FILES_PER_CAMPAIGN, MAX_UPLOAD_BYTES } from '@/lib/media-network/creatives';
 import { mailerReady, sendMail, usingDevOutbox } from '@/lib/media-network/mailer';
 import * as portal from '@/lib/media-network/portal';
@@ -122,9 +122,9 @@ async function dispatch(request: Request, segments: string[]) {
           return json(await beginCheckout(b.id,email));
         }
         if(method==='GET' && ['v1/report','v1/confirmation','v1/invoice'].includes(rest)) {
-          const report=await read(tx=>marketplaceView(tx,ownedCampaign(tx,email,id))?.offer);
-          if(!report || (rest==='v1/invoice' && !report.invoice) || (rest==='v1/confirmation' && !report.approvedAt)) return fail('notFound',404);
-          return json({document:rest.slice(3),environment:'Stripe sandbox',campaignId:id,...report},200,
+          const report=await read(tx=>campaignDocument(tx,ownedCampaign(tx,email,id),rest.slice(3) as DocumentKind));
+          if(!report) return fail('notFound',404);
+          return json(report,200,
             {'Content-Disposition':'attachment; filename="'+rest.slice(3)+'-'+id+'.json"'});
         }
       }

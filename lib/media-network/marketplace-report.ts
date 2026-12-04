@@ -1,6 +1,36 @@
 import type { Campaign } from './records.ts';
 import { type Tx } from './store.ts';
 import { candidates, cycleMs, marketplaceEnabled } from './marketplace.ts';
+export type DocumentKind = 'confirmation'|'report'|'invoice';
+export function campaignDocument(tx:Tx,c:Campaign,kind:DocumentKind,now=Date.now()) {
+  const view=marketplaceView(tx,c,now)?.offer;
+  const booking=c.quoteId && tx.get('bookings',c.quoteId);
+  if (!view || !booking) return null;
+  const header={document:kind,environment:'Stripe sandbox',campaignId:c.id,id:view.id,currency:view.currency,total:view.total};
+  const contracted=booking.lines.map(l=>({placement:l.placementId,name:l.name,timeZone:l.timeZone,
+    width:l.width,height:l.height,version:l.version,terms:l.terms,policy:l.policy,subtotal:l.subtotal,tax:l.tax,taxLabel:l.taxLabel,
+    package:l.package,slots:l.slots.map(s=>({cycle:new Date(s.at).toISOString(),offsetSeconds:s.offset,reservedSeconds:s.reserved,
+      demandBps:s.factorBps,peakBps:s.peakBps,period:s.period,periodBps:s.periodBps,hourlyMinor:s.hourlyMinor}))}));
+  if (kind==='confirmation') {
+    if (!booking.approval) return null;
+    return {...header,approvedAt:booking.approval.at,approval:view.approval,customer:booking.ownerOrgId,approvedBy:booking.approval.by,
+      media:booking.media,start:view.start,end:view.end,seconds:booking.seconds,everyMinutes:booking.everyMinutes,
+      exclusive:booking.exclusive,validUntil:booking.expiresAt,lines:contracted};
+  }
+  if (kind==='invoice') {
+    const invoice=tx.get('invoices','inv_'+booking.id);
+    if (!invoice) return null;
+    return {...header,invoice:invoice.id,issuedAt:invoice.createdAt,paidAt:invoice.paymentVerifiedAt,status:invoice.status,
+      paidMinor:booking.paidMinor,refundedMinor:booking.refundedMinor ?? 0,
+      lines:booking.lines.map(l=>({placement:l.placementId,name:l.name,subtotal:l.subtotal,tax:l.tax,taxLabel:l.taxLabel}))};
+  }
+  const proof=tx.list('events',e=>e.campaignId===c.id && e.kind==='verified_playback' && !!e.bookingSlot);
+  return {...view,...header,generatedAt:new Date(now).toISOString(),
+    measurement:'Device-reported completed playback within the booked slot.',
+    verifiedEvents:proof.map(e=>({eventId:e.id,deviceId:e.deviceId,placementId:e.placementId,creativeId:e.creativeId,
+      sha256:e.mediaHash,cycle:e.bookingSlot,started:e.at,ended:e.endedAt}))};
+}
+
 export function marketplaceView(tx:Tx,c:Campaign,now=Date.now()) {
   if(!marketplaceEnabled()) return null;
   const b=c.quoteId ? tx.get('bookings',c.quoteId) : undefined;
