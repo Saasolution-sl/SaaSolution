@@ -13,7 +13,8 @@ export const tariffSchema=z.strictObject({
  peakHours:z.array(z.strictObject({start:time,end:time,days:z.array(z.number().int().min(0).max(6)).max(7).optional()})).max(14),
  peakBps:z.number().int().positive(),dynamic:z.boolean(),demand:z.array(z.strictObject({fromBps:bps,factorBps:z.number().int().positive()})).max(20),
  taxBps:bps,taxLabel:text,partnerBps:bps,policyVersion:text,termsVersion:text,approvedImages:z.array(z.string().regex(/^[a-f0-9]{64}$/)).min(1).max(100),
- blackoutUtc:z.array(z.strictObject({from:z.iso.datetime(),until:z.iso.datetime()}).refine(v=>v.from<v.until)).max(100).optional()
+ blackoutUtc:z.array(z.strictObject({from:z.iso.datetime(),until:z.iso.datetime()}).refine(v=>v.from<v.until)).max(100).optional(),
+ periods:z.array(z.strictObject({label:text,from:z.iso.datetime(),until:z.iso.datetime(),factorBps:z.number().int().min(1).max(100000)})).max(60).optional()
 });
 export const tariffChange=z.strictObject({expectedVersion:z.string().nullable(),simulate:z.boolean(),tariff:tariffSchema});
 export function configureTariff(tx:Tx,actor:Actor,id:string,input:z.infer<typeof tariffChange>) {

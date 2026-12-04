@@ -16,6 +16,8 @@ const checks=[
  ['cancellation','I accept the sandbox cancellation terms','Acepto las condiciones de cancelación de prueba']
 ] as const;
 const errors:Record<string,[string,string]>={
+ budget_required:['Enter a budget in your campaign to receive suggestions.','Indique un presupuesto para recibir sugerencias.'],
+ no_budget_match:['No eligible combination fits this budget and schedule.','Ninguna combinación disponible se ajusta al presupuesto y al horario.'],
  insufficient_capacity:['A placement has filled up. Choose another placement or schedule.','Un espacio está completo. Elija otro espacio u horario.'],
  exceptional_review:['This media, category or destination needs policy review before checkout.','El medio, la categoría o el destino requiere revisión antes del pago.'],
  media_not_validated:['Upload a scanned, validated PNG.','Suba un PNG validado y analizado.'],
@@ -52,6 +54,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
      const res=await fetch(root+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
      const result=await res.json();
      if(!res.ok) {const copy=errors[result.error];setError(copy?copy[es?1:0]:t('Booking could not proceed','No se pudo continuar')+' ('+result.error+')');return;}
+     if(action==='recommendations') {setIds(result.placementIds);setEstimate(result);return;}
      if(action==='checkout') {window.location.assign(result.url);return;}
      setAccepted([]);await reload();
    } catch {setError(t('Connection interrupted. Try again.','Conexión interrumpida. Inténtelo de nuevo.'));}
@@ -67,6 +70,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
      <label> {t('Repeat every','Repetir cada')} <select value={frequency} onChange={e=>setFrequency(Number(e.target.value))}>
        {[5,10,15].map(n=><option key={n} value={n}>{n} min</option>)}</select></label>
      <label style={{display:'block'}}><input type="checkbox" checked={exclusive} onChange={e=>setExclusive(e.target.checked)}/> {t('Exclusive placement','Espacio exclusivo')}</label>
+     <button type="button" className="mn-btn" onClick={()=>post('recommendations',{seconds,everyMinutes:frequency,exclusive})}>{t('Suggest locations within my budget','Sugerir espacios para mi presupuesto')}</button>
      <p aria-live="polite">{estimate && t('Estimated total','Total estimado')+' · '+money(estimate.total,estimate.currency)}</p>
      <button className="mn-btn" disabled={!ids.length} onClick={()=>post('quote',{placementIds:ids,seconds,everyMinutes:frequency,exclusive})}>{t('Reserve and review price','Reservar y revisar el precio')}</button>
    </fieldset>}

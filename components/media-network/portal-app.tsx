@@ -317,6 +317,7 @@ function PlacementCard({ lang, api, p, onChanged }: { lang: Lang; api: Api; p: J
 function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: string }) {
   const tl = (d: Dict) => d[lang];
   const [o, setO] = useState<Json | null>(null);
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0,7));
   const load = useCallback(async () => { const r = await api(`partner/${partnerId}`); if (r.ok) setO(r.json); }, [api, partnerId]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
   if (!o) return <p className="mn-hint">…</p>;
@@ -331,6 +332,8 @@ function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: st
       <h2>{tl(T.devices)}</h2>
       <ul>{(o.devices as Json[]).map((d) => <li key={d.id}>{d.name} — <span className={`mn-badge mn-badge-${d.online ? 'available' : 'temporarily_unavailable'}`}><span className="mn-dot" aria-hidden="true" />{d.online ? tl(T.online) : tl(T.offline)}</span> <span className="mn-hint">{tl(T.lastSeen)}: {d.lastSeenAt ? when(d.lastSeenAt, 'UTC', lang) + ' UTC' : tl(T.never_)}</span></li>)}</ul>
       <h2>{tl(T.statement)}</h2>
+      <label>{lang === 'es' ? 'Mes del extracto (UTC)' : 'Statement month (UTC)'} <input type="month" value={month} onChange={event=>setMonth(event.target.value)} /></label>
+      {month && <a href={`/api/media-network/portal/partner/${partnerId}/v1/statements/${month}`} download>{lang === 'es' ? 'Descargar extracto mensual' : 'Download monthly statement'}</a>}
       {balances.filter(b => b.pendingMinor !== 0).map(b => <p key={b.currency}>{lang === 'es' ? 'Pendiente de verificar la entrega' : 'Pending delivery verification'} · {money(b.pendingMinor, b.currency, lang)}</p>)}
       {(s.lines as Json[]).length === 0 ? <p>{tl(T.noLines)}</p> : (
         <table className="mn-table"><thead><tr><th>{tl(T.basis)}</th><th>{tl(T.share)}</th><th>{tl(T.yourTotal)}</th></tr></thead>

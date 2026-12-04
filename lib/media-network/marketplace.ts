@@ -35,12 +35,16 @@ export function roundRatio(n: bigint, d: bigint) {
 }
 const integer = (n: unknown, min: number, max: number) => typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max;
 export function validateTariff(t?: Tariff): asserts t is Tariff {
-  requireBooking(t && t.version && t.termsVersion && t.policyVersion && t.taxLabel && /^[A-Z]{3}$/.test(t.currency)
+  requireBooking(t && t.version && t.termsVersion && t.policyVersion && t.taxLabel && ['EUR','GBP','USD'].includes(t.currency)
     && integer(t.hourlyMinor, 1, 10000000) && integer(t.capacitySeconds, 1, 295)
     && integer(t.floorMinor, 1, t.ceilingMinor) && integer(t.ceilingMinor, t.floorMinor, 10000000)
     && integer(t.peakBps, 1, 100000) && integer(t.taxBps, 0, 10000) && integer(t.partnerBps, 0, 10000)
     && t.demand.every((v,i,a) => integer(v.factorBps, 1, 100000) && integer(v.fromBps,0,10000)
       && (i === 0 || v.fromBps > a[i-1].fromBps)), 'tariff_incomplete');
+  const periods = [...(t.periods ?? [])].sort((a,b) => Date.parse(a.from) - Date.parse(b.from));
+  requireBooking(periods.every((period,i) => period.label && integer(period.factorBps,1,100000)
+    && Date.parse(period.from) < Date.parse(period.until)
+    && (!i || Date.parse(period.from) >= Date.parse(periods[i-1].until))), 'overlapping_or_invalid_price_period');
 }
 export function notify(tx: Tx, tenant: string, topic: string, subject: string, key = subject) {
   const id = sha256(topic + '|' + key);
@@ -152,14 +156,25 @@ function makeSlots(c: Campaign, p: Placement,t: Tariff,input: BookingInput,held:
     const used=existing.reduce((n,s)=>n+s.reserved,0);
     const demand=t.dynamic ? t.demand.filter(v=>used*10000>=v.fromBps*t.capacitySeconds).at(-1)?.factorBps ?? 10000 : 10000;
     const peak=t.peakHours.length && inHourWindows(at,p.timeZone,t.peakHours) ? t.peakBps : 10000;
-    const hourlyMinor=Math.max(t.floorMinor,Math.min(t.ceilingMinor,roundRatio(BigInt(t.hourlyMinor)*BigInt(demand)*BigInt(peak),100000000n)));
-    slots.push({at,offset,reserved,factorBps:demand,peakBps:peak,hourlyMinor});
+    const periodRule = t.periods?.find(p => Date.parse(p.from) <= at && at < Date.parse(p.until));
+    const rate = roundRatio(BigInt(t.hourlyMinor) * BigInt(demand) * BigInt(peak) * BigInt(periodRule?.factorBps ?? 10000), 1000000000000n);
+    const hourlyMinor = Math.max(t.floorMinor, Math.min(t.ceilingMinor, rate));
+    slots.push({at,offset,reserved,factorBps:demand,peakBps:peak,hourlyMinor,
+      ...(periodRule ? {period:periodRule.label,periodBps:periodRule.factorBps} : {})});
     sum+=BigInt(hourlyMinor)*BigInt(input.exclusive?t.capacitySeconds:input.seconds);
   }
   requireBooking(slots.length,'schedule_closed');
   return {slots, subtotal:roundRatio(sum,180n)};
 }
-export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now = Date.now(), simulate=false) {
+function budgetMinor(budget:number) {
+  requireBooking(Number.isFinite(budget) && budget>=0 && budget<=10000000,'invalid_budget');
+  const decimal = String(budget);
+  if (decimal.includes('e-')) return 0;
+  const [whole,fraction=''] = decimal.split('.');
+  return Number(BigInt(whole)*100n + BigInt(fraction.padEnd(2,'0').slice(0,2)));
+}
+
+export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now = Date.now(), simulate: boolean | 'recommendation-line'=false) {
   requireBooking(marketplaceEnabled(),'marketplace_disabled');
   requireBooking(selection.safeParse(input).success,'invalid_selection');
   const c=ownedCampaign(tx,email,id);
@@ -186,9 +201,8 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
       slots,subtotal,tax:roundRatio(BigInt(subtotal)*BigInt(t.taxBps),10000n)};
   });
   const total=lines.reduce((n,l)=>n+l.subtotal+l.tax,0);
-  requireBooking(total >= 50 && total <= 99999999,'checkout_amount_out_of_range');
-  if(c.data.budget !== undefined) requireBooking(total<=Number(BigInt(Math.trunc(c.data.budget))*100n)+
-    Number((String(c.data.budget).split('.')[1] ?? '').padEnd(2,'0').slice(0,2)),'budget_exceeded');
+  requireBooking((simulate === 'recommendation-line' || total >= 50) && total <= 99999999,'checkout_amount_out_of_range');
+  if(c.data.budget !== undefined) requireBooking(total <= budgetMinor(c.data.budget),'budget_exceeded');
   if(!simulate && old && old.status==='held') {
     tx.put('bookings',{...old,status:'expired'});
     tx.put('quotes',{...tx.get('quotes',old.id)!,status:'expired'});
@@ -209,6 +223,36 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
   audit(tx,{id:c.ownerOrgId,role:'advertiser'},'marketplace.reserved',qid,{total});
   return {booking,quote};
 }
+export const recommendationInput = selection.omit({placementIds:true});
+/** Rank eligible sites by their tax-inclusive quote, keeping a single allocation per screen. */
+export function recommend(tx: Tx, email: string, id: string, input: Omit<BookingInput,'placementIds'>, now=Date.now()) {
+  const c = ownedCampaign(tx,email,id);
+  requireBooking(c.data.budget !== undefined,'budget_required');
+  const eligible = candidates(tx,c,now).sort((a,b)=>a.hourlyMinor-b.hourlyMinor || a.id.localeCompare(b.id)).slice(0,12);
+  const priced = eligible.flatMap(p => {
+    try {
+      const offer = reserve(tx,email,id,{...input,placementIds:[p.id]},now,'recommendation-line');
+      return [{id:p.id,screen:offer.booking.lines[0].screenId,total:offer.quote.totalCents}];
+    } catch (error) {
+      if (!(error instanceof BookingError)) throw error;
+      return [];
+    }
+  }).sort((a,b)=>a.total-b.total || a.id.localeCompare(b.id));
+  const ids:string[] = [];
+  const screens = new Set<string>();
+  let total = 0;
+  const limit = budgetMinor(c.data.budget);
+  for (const p of priced) {
+    if (screens.has(p.screen) || total+p.total > limit) continue;
+    ids.push(p.id);
+    screens.add(p.screen);
+    total+=p.total;
+  }
+  requireBooking(ids.length && total>=50,'no_budget_match');
+  const {quote} = reserve(tx,email,id,{...input,placementIds:ids},now,true);
+  return {placementIds:ids,total:quote.totalCents,currency:quote.currency};
+}
+
 export function approve(tx: Tx,email: string,id: string,qid: string,checks: string[],now=Date.now()) {
   const c=ownedCampaign(tx,email,id), b=tx.get('bookings',qid);
   requireBooking(marketplaceEnabled() && b && c.quoteId===qid && b.campaignId===id && c.status==='quoted' &&

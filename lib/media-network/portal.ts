@@ -199,6 +199,18 @@ export function removePortalCreative(tx: Tx, email: string, id: string, creative
 /* ---------------- media partner ---------------- */
 const STALE_MS = 30 * 60_000;
 
+export function partnerMonthlyStatement(tx:Tx,email:string,partnerId:string,month:string) {
+  if (!identityFor(tx,email).partnerIds.includes(partnerId) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return null;
+  const from = month + '-01T00:00:00.000Z';
+  const until = new Date(from);
+  until.setUTCMonth(until.getUTCMonth()+1);
+  const statement = partnerStatement(tx,partnerId,from,until.toISOString());
+  return {
+    period:statement.period, byCurrency:statement.byCurrency, measurement:statement.measurement,
+    lines:statement.lines.map(({placementId,currency,partnerCents,partnerSharePct})=>({placementId,currency,partnerCents,partnerSharePct}))
+  };
+}
+
 export function partnerOverview(tx: Tx, email: string, partnerId: string, now = Date.now()) {
   const partner = tx.get('partners', partnerId);
   if (!partner || !identityFor(tx, email).partnerIds.includes(partnerId)) return null;

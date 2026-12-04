@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { approve, BookingError, marketplaceEnabled, ownedCampaign, reserve, selection } from '@/lib/media-network/marketplace';
+import { approve, BookingError, marketplaceEnabled, ownedCampaign, recommend, recommendationInput, reserve, selection } from '@/lib/media-network/marketplace';
 import { beginCheckout } from '@/lib/media-network/marketplace-payments';
 import { marketplaceView } from '@/lib/media-network/marketplace-report';
 import { MAX_FILES_PER_CAMPAIGN, MAX_UPLOAD_BYTES } from '@/lib/media-network/creatives';
@@ -98,6 +98,11 @@ async function dispatch(request: Request, segments: string[]) {
     if (camp) {
       const [, id, rest] = camp;
       if(rest?.startsWith('v1/') && marketplaceEnabled()) {
+        if (method === 'POST' && rest === 'v1/recommendations') {
+          const body = await readJson(request,recommendationInput);
+          if (!body.ok) return body.response;
+          return json(await read(tx=>recommend(tx,email,id,body.data)));
+        }
         if(method==='POST' && rest==='v1/estimate') {
           const body=await readJson(request,selection);
           if(!body.ok) return body.response;
@@ -171,6 +176,11 @@ async function dispatch(request: Request, segments: string[]) {
         if(!body.ok) return body.response;
         return await transaction(tx=>allowed(tx)?json(observe(tx,{id:portal.portalSubject(email),role:'media_partner'},placementId,body.data),201):fail('notFound',404));
       }
+    }
+    const statement = /^partner\/([\w-]+)\/v1\/statements\/(\d{4}-(?:0[1-9]|1[0-2]))$/.exec(path);
+    if (method === 'GET' && statement) {
+      const result = await read(tx=>portal.partnerMonthlyStatement(tx,email,statement[1],statement[2]));
+      return result ? json(result,200,{'Content-Disposition':'attachment; filename="statement-'+statement[2]+'.json"'}) : fail('notFound',404);
     }
     if (part) {
       const [, pid, plc] = part;

@@ -8,8 +8,12 @@ export type Tariff = {
   taxBps: number; taxLabel: string; partnerBps: number; policyVersion: string;
   termsVersion: string; approvedImages: string[]; dynamic: boolean;
   blackoutUtc?: { from: string; until: string }[];
+  periods?: { label: string; from: string; until: string; factorBps: number }[];
 };
-export type Slot = { at: number; offset: number; reserved: number; factorBps: number; peakBps: number; hourlyMinor: number };
+export type Slot = {
+  at: number; offset: number; reserved: number; factorBps: number; peakBps: number; hourlyMinor: number;
+  period?: string; periodBps?: number;
+};
 export type BookingLine = {
   placementId: string; name: string; screenId: string; partnerId: string; timeZone: string;
   version: string; terms: string; policy: string; taxLabel: string; taxBps: number; partnerBps: number;

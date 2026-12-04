@@ -7,7 +7,7 @@ import type {PaymentSnapshot} from './marketplace-payments.ts';
 import {PGlite} from '@electric-sql/pglite';
 import {createPostgresAdapter,singleConnectionSource} from './store-postgres.ts';
 import {base,transaction,read,setAdapter,closeStorage,type Tx} from './store.ts';
-import {approve,candidates,confirmations,expireHolds,reserve,selection} from './marketplace.ts';
+import {approve,candidates,confirmations,expireHolds,recommend,reserve,selection,validateTariff} from './marketplace.ts';
 import {reconcilePayment, recordRefund} from './marketplace-payments.ts';
 import {applyInventoryBatch} from './inventory-batch.ts';
 import {channelDefinition,channelDirectory} from './inventory.ts';
@@ -127,6 +127,28 @@ test('peak, demand thresholds, floor, ceiling, budget and rejected frontend tota
     assert.equal(reserve(tx,email,low.id,options(),now).quote.totalCents,50);
     const tiny=campaign(tx);tx.put('campaigns',{...tiny,data:{...tiny.data,budget:0.49}});
     assert.throws(()=>reserve(tx,email,tiny.id,options(),now),/budget_exceeded/);
+    tx.put('placements',p);
+  });
+});
+test('budget suggestions use tax-inclusive quotes and seasonal prices apply at half-open boundaries',async()=>{
+  await transaction(tx=>{
+    const c=campaign(tx);
+    tx.put('campaigns',{...c,data:{...c.data,budget:2}});
+    const input={seconds:15,everyMinutes:5 as const,exclusive:false};
+    const offersBefore=tx.list('bookings').length;
+    const suggestion=recommend(tx,email,c.id,input,now);
+    assert.deepEqual(suggestion.placementIds,[residential,centre]);
+    assert.equal(suggestion.total,200);
+    assert.equal(tx.list('bookings').length,offersBefore);
+    const p=tx.get('placements',residential)!;
+    const period={label:'DEMO festival',from:c.startUtc!,until:new Date(Date.parse(c.startUtc!)+1800000).toISOString(),factorBps:20000};
+    const tariff={...p.marketplaceTariff!,periods:[period]};
+    assert.throws(()=>validateTariff({...tariff,periods:[period,period]}),/overlapping/);
+    tx.put('placements',{...p,marketplaceTariff:tariff});
+    const {booking,quote}=reserve(tx,email,c.id,{...input,placementIds:[residential]},now);
+    assert.equal(quote.totalCents,75);
+    assert.equal(booking.lines[0].slots[5].period,period.label);
+    assert.equal(booking.lines[0].slots[6].period,undefined);
     tx.put('placements',p);
   });
 });
