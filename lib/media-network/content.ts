@@ -1,7 +1,5 @@
 import type { L } from './types.ts';
-import type { Lang } from './routes.ts';
-
-export const t = (v: L, lang: Lang) => v[lang];
+export { localized as t } from './localize.ts';
 
 export const brand = { name: 'SaaSolution Media Network', operator: 'SaaSolutions SL', email: 'hello@saasolution.es', scheduling: 'https://meet.saasolution.es' };
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { localized } from '@/lib/media-network/localize';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { adCategories } from '@/lib/media-network/catalog';
 import { partnerSchema } from '@/lib/media-network/schemas';
@@ -48,14 +49,14 @@ type Phase = 'form' | 'verify' | 'files' | 'done';
 const FormCtx = createContext<{ errors: Record<string, string>; lang: Lang }>({ errors: {}, lang: 'en' });
 function Field({ id, label, children, hint }: { id: string; label: string; children: React.ReactNode; hint?: string }) {
   const { errors, lang } = useContext(FormCtx);
-  const error = errors[id] ? (T.errors[errors[id]] ?? T.errors.required)[lang] : undefined;
+  const error = errors[id] ? localized((T.errors[errors[id]] ?? T.errors.required), lang) : undefined;
   return (
     <div className={`mn-field${error ? ' has-error' : ''}`}><label htmlFor={id}>{label}</label>{children}{hint && <p className="mn-hint">{hint}</p>}{error && <p id={`${id}-e`} className="mn-error" role="alert">{error}</p>}</div>
   );
 }
 
 export function PartnerForm({ lang, industries }: { lang: Lang; industries: { key: string; label: string }[] }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [industry, setIndustry] = useState('');
   const [phase, setPhase] = useState<Phase>('form');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -91,7 +92,7 @@ export function PartnerForm({ lang, industries }: { lang: Lang; industries: { ke
       connectivity: txt('connectivity'), visitorVolume: opt('visitorVolume'), signageSoftware: opt('signageSoftware'),
       permittedCategories: f.getAll('permittedCategories').map(String), restrictedCategories: f.getAll('restrictedCategories').map(String), commercialModel: txt('commercialModel'),
       hotel: industry === 'hotel' ? { rooms: num('rooms'), tvModels: opt('tvModels'), tvOperatingSystems: opt('tvOperatingSystems'), iptv: opt('iptv'), hospitalityTvInterest: opt('hospitalityTvInterest') } : undefined,
-      notes: opt('notes'), privacyAccepted: f.get('privacyAccepted') === 'on', website_hp: txt('website_hp'), startedAt: startedAt.current,
+      notes: opt('notes'), privacyAccepted: f.get('privacyAccepted') === 'on', website_hp: txt('website_hp'), startedAt: startedAt.current, locale: lang,
     };
     const parsed = partnerSchema.safeParse(payload);
     if (!parsed.success) {

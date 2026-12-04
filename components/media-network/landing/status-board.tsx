@@ -1,3 +1,4 @@
+import { localized } from '@/lib/media-network/localize';
 import Link from 'next/link';
 import { channels } from '@/lib/media-network/catalog';
 import { t } from '@/lib/media-network/content';
@@ -13,14 +14,14 @@ export function StatusBoard({ lang, statuses }: { lang: Lang; statuses: Record<C
     <section className="mn-h-section mn-board-section" id="channels" aria-labelledby="board-h">
       <div className="mn-h-wrap">
         <header className="mn-h-head">
-          <p className="mn-kicker">{B.eyebrow[lang]}</p>
-          <h2 id="board-h" className="mn-display">{B.title[lang]}</h2>
-          <p className="mn-h-lead">{B.lead[lang]}</p>
+          <p className="mn-kicker">{localized(B.eyebrow, lang)}</p>
+          <h2 id="board-h" className="mn-display">{localized(B.title, lang)}</h2>
+          <p className="mn-h-lead">{localized(B.lead, lang)}</p>
         </header>
-        <div className="mn-board" role="table" aria-label={B.title[lang]}>
+        <div className="mn-board" role="table" aria-label={localized(B.title, lang)}>
           <div className="mn-board-row mn-board-head" role="row">
-            <span role="columnheader">{B.cols.channel[lang]}</span><span role="columnheader">{B.cols.phase[lang]}</span>
-            <span role="columnheader">{B.cols.status[lang]}</span><span role="columnheader">{B.cols.action[lang]}</span>
+            <span role="columnheader">{localized(B.cols.channel, lang)}</span><span role="columnheader">{localized(B.cols.phase, lang)}</span>
+            <span role="columnheader">{localized(B.cols.status, lang)}</span><span role="columnheader">{localized(B.cols.action, lang)}</span>
           </div>
           {sorted.map((ch, i) => {
             const st = statuses[ch.key];

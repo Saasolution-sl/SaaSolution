@@ -1,4 +1,7 @@
 'use client';
+import { statusCopy } from '@/lib/media-network/status-copy';
+import { mediaLocale } from '@/lib/media-network/routes';
+import { localized, copyFor } from '@/lib/media-network/localize';
 import {useEffect,useState} from 'react';
 import Image from 'next/image';
 import type {marketplaceView} from '@/lib/media-network/marketplace-report';
@@ -28,7 +31,7 @@ const errors:Record<string,[string,string]>={
  checkout_amount_out_of_range:['The selected amount is outside the sandbox checkout limits.','El importe seleccionado supera los límites del pago de prueba.']
 };
 export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Props) {
- const es=lang==='es', t=(en:string,sp:string)=>es?sp:en;
+ const t=(en:string,sp:string)=>copyFor(lang,en,sp);
  const [ids,setIds]=useState<string[]>([]),[seconds,setSeconds]=useState(15),[frequency,setFrequency]=useState(5);
  const [exclusive,setExclusive]=useState(false),[accepted,setAccepted]=useState<string[]>([]);
  const [packageId,setPackageId]=useState<string>();
@@ -48,14 +51,14 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
    return ()=>{clearTimeout(timer);controller.abort();};
  },[root,ids,seconds,frequency,exclusive,packageId]);
  const offer=market.offer;
- const money=(n:number,currency:string)=>Intl.NumberFormat(es?'es-ES':'en-GB',{style:'currency',currency}).format(n/100);
- const date=(v:string,tz:string)=>new Intl.DateTimeFormat(es?'es-ES':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:tz}).format(new Date(v));
+ const money=(n:number,currency:string)=>Intl.NumberFormat(mediaLocale[lang],{style:'currency',currency}).format(n/100);
+ const date=(v:string,tz:string)=>new Intl.DateTimeFormat(mediaLocale[lang],{dateStyle:'medium',timeStyle:'short',timeZone:tz}).format(new Date(v));
  async function post(action:string,data:object) {
    setBusy(true);setError('');
    try {
      const res=await fetch(root+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
      const result=await res.json();
-     if(!res.ok) {const copy=errors[result.error];setError(copy?copy[es?1:0]:t('Booking could not proceed','No se pudo continuar')+' ('+result.error+')');return;}
+     if(!res.ok) {const copy=errors[result.error];setError(copy?t(...copy):t('Booking could not proceed','No se pudo continuar')+' ('+result.error+')');return;}
      if(action==='recommendations') {setPackageId(undefined);setIds(result.placementIds);setEstimate(result);return;}
      if(action==='checkout') {window.location.assign(result.url);return;}
      setAccepted([]);await reload();
@@ -70,7 +73,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
        const group=market.packages.find(p=>p.id===event.target.value);
        setPackageId(group?.id);setIds(group?.placementIds ?? []);
      }}><option value="">{t('Individual placements','Espacios individuales')}</option>
-       {market.packages.map(group=><option key={group.id} value={group.id}>{group.name[lang]}</option>)}</select></label>}
+       {market.packages.map(group=><option key={group.id} value={group.id}>{localized(group.name, lang)}</option>)}</select></label>}
      {market.eligible.map(p=><label key={p.id} style={{display:'block'}}><input type="checkbox" checked={ids.includes(p.id)}
        onChange={e=>{setPackageId(undefined);setIds(e.target.checked?[...ids,p.id]:ids.filter(x=>x!==p.id));}}/> {p.name} · {p.timeZone} · {money(p.hourlyMinor,p.currency)}/{t('hour','hora')}</label>)}
      <label>{t('Seconds per play','Segundos por reproducción')} <input type="number" min={5} max={30} value={seconds} onChange={e=>setSeconds(Number(e.target.value))}/></label>
@@ -82,8 +85,8 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
      <button className="mn-btn" disabled={!ids.length} onClick={()=>post('quote',{placementIds:ids,seconds,everyMinutes:frequency,exclusive,packageId})}>{t('Reserve and review price','Reservar y revisar el precio')}</button>
    </fieldset>}
    {offer && <div>
-     {offer.package && <p>{offer.package.name[lang]} · {offer.package.version}</p>}
-     <p><strong>{money(offer.total,offer.currency)}</strong> · {offer.status} · {offer.seconds}s / {offer.everyMinutes} min</p>
+     {offer.package && <p>{localized(offer.package.name, lang)} · {offer.package.version}</p>}
+     <p><strong>{money(offer.total,offer.currency)}</strong> · {statusCopy(offer.status, lang)} · {offer.seconds}s / {offer.everyMinutes} min</p>
      {offer.lines.map(l=><details key={l.id} open><summary>{l.name} · {l.plays} {t('booked plays','reproducciones reservadas')}</summary>
        <p>{date(offer.start!,l.timeZone)} – {date(offer.end!,l.timeZone)} ({l.timeZone})</p>
        <p>{money(l.subtotal,offer.currency)} + {money(l.tax,offer.currency)} ({l.taxLabel})</p>
@@ -99,7 +102,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
        <p>{t('Sandbox policy accepts pre-reviewed images without links for eligible categories.','La política de prueba admite imágenes revisadas sin enlaces en las categorías autorizadas.')}</p>
        <p>{t('Reservation expires','La reserva caduca')} {date(offer.expires,offer.lines[0].timeZone)}</p>
        {checks.map(([key,en,sp])=><label key={key} style={{display:'block'}}><input type="checkbox" checked={accepted.includes(key)} onChange={e=>setAccepted(e.target.checked?[...accepted,key]:accepted.filter(v=>v!==key))}/> {t(en,sp)}</label>)}
-       <button className="mn-btn" disabled={accepted.length!==checks.length} onClick={()=>post('checkout',{quoteId:offer.id,confirmations:accepted})}>{t('Pay with Stripe test mode','Pagar con Stripe en modo de prueba')}</button>
+       <button className="mn-btn" disabled={accepted.length!==checks.length} onClick={()=>post('checkout',{quoteId:offer.id,confirmations:accepted,locale:lang})}>{t('Pay with Stripe test mode','Pagar con Stripe en modo de prueba')}</button>
      </fieldset>}
      <p><a href={root+'report'} download>{t('Download delivery report','Descargar informe')}</a> {offer.approvedAt && <a href={root+'confirmation'} download>{t('Download approval','Descargar aprobación')}</a>} {offer.invoice && <a href={root+'invoice'} download>{t('Download test invoice','Descargar factura de prueba')}</a>}</p>
    </div>}

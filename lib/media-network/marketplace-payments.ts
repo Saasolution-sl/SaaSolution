@@ -1,3 +1,4 @@
+import { mnPath, type Lang } from './routes.ts';
 import Stripe from 'stripe';
 import { audit } from './audit.ts';
 import { bookingsOpen, expireHolds, marketplaceEnabled, notify, requireBooking, roundRatio, validEvidence } from './marketplace.ts';
@@ -12,10 +13,10 @@ export function stripeClient() {
   requireBooking(marketplaceEnabled() && /^(?:sk|rk|rkcs)_test_/.test(key),'stripe_sandbox_unconfigured');
   return new Stripe(key,{maxNetworkRetries:2,timeout:10000});
 }
-function portalUrl() {
+function portalUrl(lang: Lang = 'en') {
   const url = new URL(process.env.MEDIA_MARKETPLACE_ORIGIN ?? 'http://127.0.0.1:3000');
   requireBooking(url.protocol==='https:' || (url.protocol==='http:' && ['localhost','127.0.0.1'].includes(url.hostname)),'checkout_origin');
-  return url.origin+'/media-network/portal';
+  return url.origin + mnPath(lang, 'portal');
 }
 function approvedAmountMatches(b:Booking,q:Quote) {
   const snapshot = b.approval?.snapshot;
@@ -39,7 +40,8 @@ export async function beginCheckout(id: string,email: string) {
       payment_intent_data:{metadata:{quote:id,campaign:c.id}},
       line_items:[{quantity:1,price_data:{currency:q.currency.toLowerCase(),unit_amount:q.totalCents,
         product_data:{name:'[DEMO] SaaSolution Media campaign'}}}],
-      success_url:portalUrl(),cancel_url:portalUrl(),
+      ...(b.approval?.locale && {locale: b.approval.locale === 'ar' ? 'auto' : b.approval.locale}),
+      success_url:portalUrl(b.approval?.locale),cancel_url:portalUrl(b.approval?.locale),
       expires_at:b.sessionCreatedAt!+3600
     },{idempotencyKey:'sm-checkout-'+id});
   requireBooking(!session.livemode && session.id.startsWith('cs_test_') && session.status==='open' && session.url,'session_unavailable');

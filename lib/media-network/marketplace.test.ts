@@ -228,7 +228,11 @@ test('ownership, stale screens, moderation, bytes and changed approval evidence 
 test('failed and late payment never provision or duplicate a booking',async()=>{
   await transaction(tx=>{
     const c=campaign(tx);const {booking}=reserve(tx,email,c.id,options(),now);
-    approve(tx,email,c.id,booking.id,[...confirmations],now);const s=payFixture(booking.id,tx);
+    const approved = approve(tx,email,c.id,booking.id,[...confirmations],now,'nl');
+    assert.equal(approved.approval?.locale,'nl');
+    const retried = approve(tx,email,c.id,booking.id,[...confirmations],now,'fr');
+    assert.equal(retried.approval?.locale,'nl');
+    const s=payFixture(booking.id,tx);
     reconcilePayment(tx,{...s,payment_status:'unpaid'},now,true);
     assert.equal(tx.get('bookings',booking.id)?.status,'failed');
     reconcilePayment(tx,s,now+3600000);reconcilePayment(tx,s,now+3600000);

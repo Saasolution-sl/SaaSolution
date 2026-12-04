@@ -1,3 +1,4 @@
+import { localized, copyFor } from '@/lib/media-network/localize';
 import Link from 'next/link';
 import { channels } from '@/lib/media-network/catalog';
 import { home, } from '@/lib/media-network/home-content';
@@ -45,10 +46,10 @@ export function HeroNetwork({ lang, statuses }: { lang: Lang; statuses: Record<C
           <Link key={p.key} href={mnPath(lang, p.key)} className={`mn-net-pt is-${stateOf(st)} ${p.x > 50 ? 'to-left' : 'to-right'}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}
             aria-label={`${t(ch.name, lang)} — ${t(statusLabels[st], lang)}`}>
             <i className="mn-net-dot" aria-hidden="true" />
-            <span className="mn-net-name" aria-hidden="true">{short[p.key][lang]}</span>
+            <span className="mn-net-name" aria-hidden="true">{localized(short[p.key], lang)}</span>
             <span className="mn-net-card" aria-hidden="true">
               <b>{t(ch.name, lang)}</b>
-              <em>{t(statusLabels[st], lang)} · {lang === 'es' ? 'Fase' : 'Phase'} {ch.phase}</em>
+              <em>{t(statusLabels[st], lang)} · {copyFor(lang, 'Phase', 'Fase')} {ch.phase}</em>
               <u>{t(L.open, lang)} →</u>
             </span>
           </Link>

@@ -1,3 +1,4 @@
+import { mnLangs } from './routes.ts';
 import { z } from 'zod';
 import { channelKeys, industryKeys, partnerIndustries } from './types.ts';
 import { adCategories, industryOptions } from './catalog.ts';
@@ -52,6 +53,7 @@ export type CampaignInput = z.infer<typeof campaignSchema>;
 export const draftSchema = z.object({ email: z.email('email').max(254, 'tooLong'), data: z.record(z.string(), z.unknown()).default({}) });
 
 export const partnerSchema = z.object({
+  locale: z.enum(mnLangs).optional(),
   industry: z.enum(partnerIndustries, { error: 'required' }),
   company: text(150, 2),
   registrationNumber: optionalText(60),
@@ -94,7 +96,7 @@ export const interestSchema = z.object({
   email: z.email('email').max(254, 'tooLong'),
   name: optionalText(100),
   company: optionalText(150),
-  locale: z.enum(['en', 'es']).default('en'),
+  locale: z.enum(mnLangs).default('en'),
   consent: z.literal(true, { error: 'consent' }),
   website_hp: z.string().max(200).optional(),
 });

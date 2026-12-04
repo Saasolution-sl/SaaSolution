@@ -102,6 +102,7 @@ function campaignView(tx: Tx, c: Campaign, withDetail: boolean) {
         id: cr.id, filename: cr.filename, mime: cr.mime, bytes: cr.bytes, width: cr.width, height: cr.height, issues: cr.issues, scan: cr.scan, review: cr.review,
         url: `/api/media-network/media/${cr.id}?sig=${encodeURIComponent(signToken('media', cr.id, Date.now() + 10 * 60_000))}`,
       })),
+      channelLabels: (c.data.channels ?? []).map(k => channelDefinition(tx, k as ChannelKey)?.name ?? {en: k, es: k}),
       channelNames: (c.data.channels ?? []).map((k) => channelDefinition(tx,k as ChannelKey)?.name.en ?? k),
     } : {}),
   };
@@ -229,7 +230,7 @@ export function partnerOverview(tx: Tx, email: string, partnerId: string, now = 
       const card = cards.find((r) => r.placementId === p.id) ?? cards.find((r) => !r.placementId && r.channelKey === p.channelKey);
       const live = tx.list('campaigns', (c) => c.status === 'active' && c.placementIds.includes(p.id)).length;
       return {
-        id: p.id, name: p.name, channelKey: p.channelKey, status: p.status, hold: Boolean(p.partnerHold),
+        id: p.id, name: p.name, channelKey: p.channelKey, channelLabel: channelDefinition(tx, p.channelKey)?.name, status: p.status, hold: Boolean(p.partnerHold),
         location: locations.find((l) => l.id === p.locationId)?.name, screen: screens.find((s) => s.id === p.screenId)?.name,
         allowedCategories: p.allowedCategories, restrictedCategories: p.restrictedCategories,
         sharePct: card?.partnerSharePct ?? null, model: card?.model ?? null, liveCampaigns: live,

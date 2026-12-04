@@ -1,3 +1,5 @@
+import { verificationMail } from '@/lib/media-network/verification-mail';
+import { mnLangs } from '@/lib/media-network/routes';
 import { z } from 'zod';
 import { mailerReady, sendMail, usingDevOutbox } from '@/lib/media-network/mailer';
 import { authDraft, confirmVerification, issueVerification } from '@/lib/media-network/service';
@@ -7,7 +9,7 @@ import { draftTokenOf, fail, guard, json, readJson } from '@/lib/media-network/h
 export const runtime = 'nodejs';
 
 const bodySchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('send'), locale: z.enum(['en', 'es']).default('en') }),
+  z.object({ action: z.literal('send'), locale: z.enum(mnLangs).default('en') }),
   z.object({ action: z.literal('confirm'), code: z.string().regex(/^\d{6}$/) }),
 ]);
 
@@ -33,14 +35,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
   if (!issued) return fail('notFound', 404);
   if ('error' in issued.result) return fail('tooManyCodes', 429);
-  const es = locale === 'es';
+
   try {
     await sendMail({
       to: issued.email,
-      subject: es ? 'Su código de verificación — SaaSolution Media Network' : 'Your verification code — SaaSolution Media Network',
-      text: es
-        ? `Su código de verificación es ${issued.result.code}. Caduca en 15 minutos.\n\nSi no ha solicitado este código, ignore este mensaje.\n\nSaaSolutions SL, Ceuta, España`
-        : `Your verification code is ${issued.result.code}. It expires in 15 minutes.\n\nIf you did not request this code, ignore this message.\n\nSaaSolutions SL, Ceuta, Spain`,
+      ...verificationMail(locale, issued.result.code, 'verification'),
     });
   } catch { return fail('delivery', 503); }
   // Development without SMTP only: expose the code so the flow can be exercised. Never in production.

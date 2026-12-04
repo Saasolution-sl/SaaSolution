@@ -1,13 +1,16 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import translations from './translations.json';
 import manualOverrides from './manual-overrides.json';
 import consultingTranslations from '../../lib/consulting/translations.json';
 import { equivalentPath } from '../../lib/consulting/routes';
-import { mnEquivalentPath } from '../../lib/media-network/routes';
+import { mediaPathLang, mnEquivalentPath } from '../../lib/media-network/routes';
 
 export type Locale = 'en' | 'es' | 'nl' | 'ar' | 'pt' | 'fr' | 'de';
+
+const selectorLabel: Record<Locale, string> = { en: 'Choose language', es: 'Elegir idioma', nl: 'Taal kiezen', ar: 'اختيار اللغة', pt: 'Escolher idioma', fr: 'Choisir la langue', de: 'Sprache auswählen' };
 
 const languages: { code: Locale; name: string; nativeName: string }[] = [
   { code: 'en', name: 'English', nativeName: 'English' },
@@ -73,6 +76,7 @@ function translatePage(locale: Locale) {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [locale, updateLocale] = useState<Locale>('en');
+  const pathname = usePathname();
 
   useEffect(() => {
     const saved = window.localStorage.getItem('saasolution-language') as Locale | null;
@@ -85,11 +89,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     // /es pages are Spanish; /en pages are English (or the visitor's chosen non-Spanish language, translated on screen).
     if (fromPath === 'es') supported = 'es';
     else if (fromPath === 'en' && supported === 'es') supported = 'en';
-    // Media Network: /es/media-network is Spanish; /media-network is English (Spanish visitors are offered the /es URL via the switcher).
-    if (/^\/media-network(\/|$)/.test(window.location.pathname) && supported === 'es') supported = 'en';
+    supported = mediaPathLang(pathname) ?? supported;
     const updateTimer = window.setTimeout(() => updateLocale(supported ?? 'en'), 0);
     return () => window.clearTimeout(updateTimer);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     translatePage(locale);
@@ -100,18 +103,18 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((nextLocale: Locale) => {
     window.localStorage.setItem('saasolution-language', nextLocale);
+    const location = window.location;
+    const mediaDestination = mnEquivalentPath(location.pathname, nextLocale);
+    if (mediaDestination && mediaDestination !== location.pathname) {
+      location.assign(mediaDestination + location.search + location.hash);
+      return;
+    }
     // Consulting pages exist natively in English and Spanish: move to the equivalent page when crossing between them.
     const current = /^\/(en|es)(\/|$)/.exec(window.location.pathname)?.[1];
     const target = nextLocale === 'es' ? 'es' : 'en';
     if (current && current !== target) {
       const destination = equivalentPath(window.location.pathname, target);
       if (destination) { window.location.assign(destination); return; }
-    }
-    // Media Network pages also exist natively in English and Spanish.
-    if (/^\/(es\/)?media-network(\/|$)/.test(window.location.pathname)) {
-      const mnTarget = nextLocale === 'es' ? 'es' : 'en';
-      const mnDestination = mnEquivalentPath(window.location.pathname, mnTarget);
-      if (mnDestination && mnDestination !== window.location.pathname) { window.location.assign(mnDestination); return; }
     }
     updateLocale(nextLocale);
   }, []);
@@ -152,12 +155,14 @@ export function CompanyLanguageSwitcher() {
   );
 }
 
-export function DriveLanguageSwitcher({ compact = false }: { compact?: boolean }) {
-  const { locale, setLocale } = useLanguage();
+export function DriveLanguageSwitcher({ compact = false, pageLocale }: { compact?: boolean; pageLocale?: Locale }) {
+  const language = useLanguage();
+  const locale = pageLocale ?? language.locale;
+  const setLocale = language.setLocale;
   const details = useRef<HTMLDetailsElement>(null);
   return (
     <details className={`drive-language${compact ? ' compact' : ''}`} ref={details} data-i18n-skip>
-      <summary aria-label="Choose language"><span>◎</span> {locale.toUpperCase()}</summary>
+      <summary aria-label={selectorLabel[locale]}><span>◎</span> {locale.toUpperCase()}</summary>
       <div>
         {languages.map((language) => (
           <button

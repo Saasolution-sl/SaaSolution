@@ -1,3 +1,4 @@
+import type { Lang } from './routes.ts';
 import { z } from 'zod';
 import { audit } from './audit.ts';
 import { regulatedCategories } from './catalog.ts';
@@ -264,7 +265,7 @@ export function recommend(tx: Tx, email: string, id: string, input: Omit<Booking
   return {placementIds:ids,total:quote.totalCents,currency:quote.currency};
 }
 
-export function approve(tx: Tx,email: string,id: string,qid: string,checks: string[],now=Date.now()) {
+export function approve(tx: Tx,email: string,id: string,qid: string,checks: string[],now=Date.now(),locale: Lang = 'en') {
   const c=ownedCampaign(tx,email,id), b=tx.get('bookings',qid);
   requireBooking(bookingsOpen() && b && c.quoteId===qid && b.campaignId===id && c.status==='quoted' &&
     ['held','pending'].includes(b.status) && Date.parse(b.expiresAt)>now,'quote_expired_or_changed');
@@ -275,7 +276,7 @@ export function approve(tx: Tx,email: string,id: string,qid: string,checks: stri
   requireBooking(quote && c.startUtc && c.endUtc, 'quote_incomplete');
   const approval = {
     by: sha256(email.toLowerCase()), at: new Date(now).toISOString(),
-    fingerprint: b.fingerprint, confirmations: [...checks],
+    fingerprint: b.fingerprint, confirmations: [...checks], locale,
     snapshot: {
       version: 1 as const, owner: c.ownerOrgId, campaign: c.id, quote: qid,
       start: c.startUtc, end: c.endUtc, totalMinor: quote.totalCents, currency: quote.currency,

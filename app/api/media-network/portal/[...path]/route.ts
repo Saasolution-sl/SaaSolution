@@ -1,3 +1,5 @@
+import { verificationMail } from '@/lib/media-network/verification-mail';
+import { mnLangs } from '@/lib/media-network/routes';
 import { z } from 'zod';
 import { approve, BookingError, marketplaceEnabled, ownedCampaign, recommend, recommendationInput, reserve, selection } from '@/lib/media-network/marketplace';
 import { beginCheckout } from '@/lib/media-network/marketplace-payments';
@@ -34,7 +36,7 @@ const resultToResponse = (r: portal.PortalResult | { ok: false; error: 'invalid'
   r.ok ? json({ ok: true }) : fail(r.error, r.error === 'notFound' ? 404 : r.error === 'invalid' ? 400 : 409);
 
 async function login(request: Request) {
-  const body = await readJson(request, z.object({ email: z.email().max(254), locale: z.enum(['en', 'es']).default('en') }));
+  const body = await readJson(request, z.object({ email: z.email().max(254), locale: z.enum(mnLangs).default('en') }));
   if (!body.ok) return body.response;
   const email = body.data.email.toLowerCase();
   const subject = portal.portalSubject(email);
@@ -44,14 +46,12 @@ async function login(request: Request) {
   });
   let devCode: string | undefined;
   if (outcome && 'code' in outcome) {
-    const es = body.data.locale === 'es';
+
     try {
       if (mailerReady()) {
         await sendMail({
           to: email,
-          subject: es ? 'Su código de acceso — SaaSolution Media Network' : 'Your sign-in code — SaaSolution Media Network',
-          text: es ? `Su código de acceso es ${outcome.code}. Caduca en 15 minutos.\n\nSi no lo ha solicitado, ignore este mensaje.\n\nSaaSolutions SL, Ceuta, España`
-            : `Your sign-in code is ${outcome.code}. It expires in 15 minutes.\n\nIf you did not request it, ignore this message.\n\nSaaSolutions SL, Ceuta, Spain`,
+          ...verificationMail(body.data.locale, outcome.code, 'sign-in'),
         });
       }
     } catch { /* identical response either way */ }
@@ -116,9 +116,9 @@ async function dispatch(request: Request, segments: string[]) {
           return json({quoteId:result.quote.id},201);
         }
         if(method==='POST' && rest==='v1/checkout') {
-          const body=await readJson(request,z.strictObject({quoteId:z.string().max(80),confirmations:z.array(z.string().max(30)).length(9)}));
+          const body=await readJson(request,z.strictObject({locale:z.enum(mnLangs).default('en'),quoteId:z.string().max(80),confirmations:z.array(z.string().max(30)).length(9)}));
           if(!body.ok) return body.response;
-          const b=await transaction(tx=>approve(tx,email,id,body.data.quoteId,body.data.confirmations));
+          const b=await transaction(tx=>approve(tx,email,id,body.data.quoteId,body.data.confirmations,Date.now(),body.data.locale));
           return json(await beginCheckout(b.id,email));
         }
         if(method==='GET' && ['v1/report','v1/confirmation','v1/invoice'].includes(rest)) {

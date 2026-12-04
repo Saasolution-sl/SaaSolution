@@ -29,6 +29,7 @@ export type Booking = {
   expiresAt: string; seconds: number; everyMinutes: number; exclusive: boolean;
   lines: BookingLine[]; fingerprint: string; media: { id: string; sha256: string }[];
   approval?: {
+    locale?: import('./routes.ts').Lang;
     by: string; at: string; fingerprint: string; confirmations: string[];
     snapshot?: {
       version: 1; owner: string; campaign: string; quote: string;

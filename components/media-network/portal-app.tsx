@@ -1,5 +1,8 @@
 'use client';
 
+import { statusCopy } from '@/lib/media-network/status-copy';
+import { localized, copyFor } from '@/lib/media-network/localize';
+import { mediaLocale } from '@/lib/media-network/routes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adCategories } from '@/lib/media-network/catalog';
 import { MarketplaceCheckout } from './marketplace-checkout';
@@ -64,10 +67,10 @@ const T = {
 };
 
 const stepClass: Record<string, string> = { live: 'available', review_quote: 'coming_soon', paused: 'temporarily_unavailable', suspended: 'temporarily_unavailable', ended: 'disabled', cancelled: 'disabled', rejected: 'disabled' };
-const money = (cents: number, currency: string, lang: Lang) => new Intl.NumberFormat(lang === 'es' ? 'es-ES' : 'en-GB', { style: 'currency', currency }).format(cents / 100);
+const money = (cents: number, currency: string, lang: Lang) => new Intl.NumberFormat(mediaLocale[lang], { style: 'currency', currency }).format(cents / 100);
 
 export function PortalApp({ lang, advertiseHref }: { lang: Lang; advertiseHref: string }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [me, setMe] = useState<Json | null | undefined>(undefined);
   const [tab, setTab] = useState<string>('campaigns');
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -114,7 +117,7 @@ export function PortalApp({ lang, advertiseHref }: { lang: Lang; advertiseHref: 
 type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; json: Json }>;
 
 function Login({ lang, api, onDone, headingRef }: { lang: Lang; api: Api; onDone: () => void; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [dev, setDev] = useState<string | null>(null);
@@ -156,11 +159,11 @@ function Login({ lang, api, onDone, headingRef }: { lang: Lang; api: Api; onDone
 
 function when(iso: string | undefined, tz: string | undefined, lang: Lang) {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { timeZone: tz || 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(mediaLocale[lang], { timeZone: tz || 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 }
 
 function Campaigns({ lang, api, advertiseHref }: { lang: Lang; api: Api; advertiseHref: string }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [list, setList] = useState<Json[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const reload = useCallback(async () => { const r = await api('campaigns'); if (r.ok) setList(r.json.campaigns); }, [api]);
@@ -172,7 +175,7 @@ function Campaigns({ lang, api, advertiseHref }: { lang: Lang; api: Api; adverti
       {list.length === 0 ? <p>{tl(T.noCampaigns)}</p> : (
         <ul className="mn-grid">{list.map((c) => (
           <li key={c.id} className="mn-card">
-            <div className="mn-card-top"><span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{c.status}</span></div>
+            <div className="mn-card-top"><span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{statusCopy(c.status, lang)}</span></div>
             <h3>{c.name}</h3>
             <p>{tl(T.step[c.nextStep] ?? T.step.awaiting_review)}</p>
             <p className="mn-hint">{when(c.startUtc, c.timeZone, lang)} → {when(c.endUtc, c.timeZone, lang)}</p>
@@ -185,7 +188,7 @@ function Campaigns({ lang, api, advertiseHref }: { lang: Lang; api: Api; adverti
 }
 
 function CampaignDetail({ lang, api, id, onBack }: { lang: Lang; api: Api; id: string; onBack: () => void }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [c, setC] = useState<Json | null>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -215,20 +218,20 @@ function CampaignDetail({ lang, api, id, onBack }: { lang: Lang; api: Api; id: s
     <div className="mn-detail">
       <button type="button" className="mn-link" onClick={onBack}>{tl(T.back)}</button>
       <h2>{c.name}</h2>
-      <p><span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{c.status}</span></p>
+      <p><span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{statusCopy(c.status, lang)}</span></p>
       <h3>{tl(T.next)}</h3>
       <p>{tl(T.step[c.nextStep] ?? T.step.awaiting_review)}</p>
       {c.reviewNotes && <div className="mn-callout" role="note"><strong>{tl(T.reviewNote)}:</strong> {c.reviewNotes}</div>}
       <dl className="mn-dl">
         <div><dt>{tl(T.dates)}</dt><dd>{when(c.startUtc, c.timeZone, lang)} → {when(c.endUtc, c.timeZone, lang)}</dd></div>
-        <div><dt>{tl(T.channels)}</dt><dd>{(c.channelNames as string[]).join(', ')}</dd></div>
+        <div><dt>{tl(T.channels)}</dt><dd>{(c.channelLabels?.map((label: Dict) => tl(label)) ?? c.channelNames).join(', ')}</dd></div>
         <div><dt>{tl(T.placements)}</dt><dd>{(c.placements as Json[]).length ? (c.placements as Json[]).map((p) => p.name).join(', ') : tl(T.noPlacements)}</dd></div>
       </dl>
 
       {c.marketplace && <MarketplaceCheckout key={c.marketplace.offer?.id ?? c.id} lang={lang} campaignId={id} market={c.marketplace} creatives={c.creatives} reload={load}/>}
       {q && !c.marketplace?.offer && (
         <section aria-labelledby="quote-h">
-          <h3 id="quote-h">{tl(T.quote)} <small className="mn-hint">({q.status})</small></h3>
+          <h3 id="quote-h">{tl(T.quote)} <small className="mn-hint">({statusCopy(q.status, lang)})</small></h3>
           <table className="mn-table">
             <thead><tr><th>{tl(T.qDesc)}</th><th>{tl(T.qQty)}</th><th>{tl(T.qUnit)}</th><th>{tl(T.qTotal)}</th></tr></thead>
             <tbody>{(q.lines as Json[]).map((l, i) => <tr key={i}><td>{l.description}</td><td>{l.quantity}</td><td>{money(l.unitCents, q.currency, lang)}</td><td>{money(l.totalCents, q.currency, lang)}</td></tr>)}</tbody>
@@ -276,7 +279,7 @@ function CampaignDetail({ lang, api, id, onBack }: { lang: Lang; api: Api; id: s
 
 type Policy = 'any' | 'only' | 'never';
 function PlacementCard({ lang, api, p, onChanged }: { lang: Lang; api: Api; p: Json; onChanged: () => void }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const initial = (): Record<string, Policy> => Object.fromEntries(adCategories.map((k) => [k, (p.restrictedCategories as string[]).includes(k) ? 'never' : (p.allowedCategories as string[]).includes(k) ? 'only' : 'any'])) as Record<string, Policy>;
   const [policy, setPolicy] = useState(initial);
   const [msg, setMsg] = useState('');
@@ -292,7 +295,7 @@ function PlacementCard({ lang, api, p, onChanged }: { lang: Lang; api: Api; p: J
   }
   return (
     <li className="mn-card mn-placement">
-      <div className="mn-card-top"><span className="mn-phase">{p.channelKey}</span><span className={`mn-badge mn-badge-${p.hold ? 'temporarily_unavailable' : p.status}`}><span className="mn-dot" aria-hidden="true" />{p.hold ? tl(T.held) : String(p.status).replaceAll('_', ' ')}</span></div>
+      <div className="mn-card-top"><span className="mn-phase">{p.channelLabel ? tl(p.channelLabel) : p.channelKey}</span><span className={`mn-badge mn-badge-${p.hold ? 'temporarily_unavailable' : p.status}`}><span className="mn-dot" aria-hidden="true" />{p.hold ? tl(T.held) : statusCopy(p.status, lang)}</span></div>
       <h3>{p.name}</h3>
       <p className="mn-hint">{p.location} · {p.screen}</p>
       <dl className="mn-dl">
@@ -315,7 +318,7 @@ function PlacementCard({ lang, api, p, onChanged }: { lang: Lang; api: Api; p: J
 }
 
 function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: string }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [o, setO] = useState<Json | null>(null);
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0,7));
   const load = useCallback(async () => { const r = await api(`partner/${partnerId}`); if (r.ok) setO(r.json); }, [api, partnerId]);
@@ -332,9 +335,9 @@ function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: st
       <h2>{tl(T.devices)}</h2>
       <ul>{(o.devices as Json[]).map((d) => <li key={d.id}>{d.name} — <span className={`mn-badge mn-badge-${d.online ? 'available' : 'temporarily_unavailable'}`}><span className="mn-dot" aria-hidden="true" />{d.online ? tl(T.online) : tl(T.offline)}</span> <span className="mn-hint">{tl(T.lastSeen)}: {d.lastSeenAt ? when(d.lastSeenAt, 'UTC', lang) + ' UTC' : tl(T.never_)}</span></li>)}</ul>
       <h2>{tl(T.statement)}</h2>
-      <label>{lang === 'es' ? 'Mes del extracto (UTC)' : 'Statement month (UTC)'} <input type="month" value={month} onChange={event=>setMonth(event.target.value)} /></label>
-      {month && <a href={`/api/media-network/portal/partner/${partnerId}/v1/statements/${month}`} download>{lang === 'es' ? 'Descargar extracto mensual' : 'Download monthly statement'}</a>}
-      {balances.filter(b => b.pendingMinor !== 0).map(b => <p key={b.currency}>{lang === 'es' ? 'Pendiente de verificar la entrega' : 'Pending delivery verification'} · {money(b.pendingMinor, b.currency, lang)}</p>)}
+      <label>{copyFor(lang, 'Statement month (UTC)', 'Mes del extracto (UTC)')} <input type="month" value={month} onChange={event=>setMonth(event.target.value)} /></label>
+      {month && <a href={`/api/media-network/portal/partner/${partnerId}/v1/statements/${month}`} download>{copyFor(lang, 'Download monthly statement', 'Descargar extracto mensual')}</a>}
+      {balances.filter(b => b.pendingMinor !== 0).map(b => <p key={b.currency}>{copyFor(lang, 'Pending delivery verification', 'Pendiente de verificar la entrega')} · {money(b.pendingMinor, b.currency, lang)}</p>)}
       {(s.lines as Json[]).length === 0 ? <p>{tl(T.noLines)}</p> : (
         <table className="mn-table"><thead><tr><th>{tl(T.basis)}</th><th>{tl(T.share)}</th><th>{tl(T.yourTotal)}</th></tr></thead>
           <tbody>{(s.lines as Json[]).map((l, i) => <tr key={i}><td>{money(l.invoiceCents, l.currency, lang)}</td><td>{l.partnerSharePct}%</td><td>{money(l.partnerCents, l.currency, lang)}</td></tr>)}</tbody>

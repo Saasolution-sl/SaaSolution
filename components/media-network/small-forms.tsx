@@ -1,5 +1,6 @@
 'use client';
 
+import { localized } from '@/lib/media-network/localize';
 import { useState } from 'react';
 import type { Lang } from '@/lib/media-network/routes';
 import type { ChannelKey } from '@/lib/media-network/types';
@@ -26,7 +27,7 @@ const s = {
   dsrSend: { en: 'Send request', es: 'Enviar solicitud' },
   dsrDone: { en: 'Request received. We will verify your identity and reply within one month.', es: 'Solicitud recibida. Verificaremos su identidad y responderemos en el plazo de un mes.' },
 };
-const L = (v: { en: string; es: string }, lang: Lang) => v[lang];
+const L = (v: { en: string; es: string }, lang: Lang) => localized(v, lang);
 
 async function post(url: string, body: unknown): Promise<{ ok: boolean; status: number }> {
   try {

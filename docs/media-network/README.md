@@ -7,12 +7,18 @@ there is no shared login, database, credential or role between them.
 
 | Area | Where |
 |---|---|
-| Public pages (EN `/media-network/*`, ES `/es/media-network/*`) | `app/media-network`, `app/es/media-network`, `components/media-network/*` |
+| Public pages and customer portal | English uses `/media-network`. Spanish, Dutch, Arabic, Portuguese, French and German use `/{locale}/media-network` with the same page slugs. |
 | Domain logic (framework-free, unit-tested) | `lib/media-network/*` |
 | HTTP API | `app/api/media-network/*` (see `api.md`) |
 | Admin console (not indexed) | `/media-network/admin` → `components/media-network/admin-console.tsx` |
 | PostgreSQL schema + adapter | `db/migrations/*.sql`, `lib/media-network/store-postgres.ts`, `scripts/media-network-migrate.mjs`, `scripts/media-network-import-json.mjs` |
 | Credential generator | `scripts/media-network-credential.mjs` |
+
+## Marketplace languages
+
+The language menu keeps the current page, query string and fragment. Arabic uses right-to-left layout. The application stores the chosen checkout language with the first approval so a retry uses the same Stripe parameters and portal return URL. Stripe handles the language of its hosted page automatically for Arabic.
+
+The five additional UI catalogs live in `lib/media-network/locales`. They were generated from authored interface copy using local translation models, with edits to navigation, booking and verification copy. They still need native-speaker review before public release. To rebuild with the installed Argos models, run `python scripts/generate-marketplace-translations.py`. Existing entries are retained so editorial corrections survive regeneration. Run `node --env-file=.env.local scripts/media-marketplace-languages.mjs` against local staging to exercise all seven routes.
 
 ## Inventory management in the console
 

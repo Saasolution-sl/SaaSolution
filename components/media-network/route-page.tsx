@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { channelByKey, channels } from '@/lib/media-network/catalog';
 import { brand, c, pageNames, t } from '@/lib/media-network/content';
-import { isChannelKey, mnAlternates, mnPageKeys, mnResolve, mnUrl, MN_BASE_URL, type Lang, type MnPageKey } from '@/lib/media-network/routes';
+import { isChannelKey, mediaLocale, mnLangs, mnAlternates, mnPageKeys, mnResolve, mnUrl, MN_BASE_URL, type Lang, type MnPageKey } from '@/lib/media-network/routes';
 import { MediaShell, type Crumb } from './shell';
 import { Advertise, ChannelPage, Landing, Partners } from './pages';
 import type { L } from '@/lib/media-network/types';
@@ -16,21 +16,24 @@ function metaFor(key: MnPageKey): { title: L; description: L } {
   if (key === 'partners') return { title: c.partners.metaTitle, description: c.partners.metaDescription };
   const ch = channelByKey(key)!;
   return {
-    title: { en: `${ch.name.en} advertising — SaaSolution Media Network`, es: `Publicidad en ${ch.name.es} — SaaSolution Media Network` },
+    title: { en: `${ch.name.en} advertising â€” SaaSolution Media Network`, es: `Publicidad en ${ch.name.es} â€” SaaSolution Media Network` },
     description: { en: `${ch.tagline.en} ${ch.description.en}`.slice(0, 300), es: `${ch.tagline.es} ${ch.description.es}`.slice(0, 300) },
   };
 }
 
 export function metadataFor(lang: Lang, key: MnPageKey | null): Metadata {
   if (!key) return {};
-  const { title, description } = metaFor(key);
+  const meta = metaFor(key);
+  const channel = isChannelKey(key) ? channelByKey(key) : undefined;
+  const title = channel && lang !== 'en' && lang !== 'es' ? t(channel.name, lang) + ' — ' + brand.name : t(meta.title, lang);
+  const description = channel ? [t(channel.tagline, lang), t(channel.description, lang)].join(' ').slice(0, 300) : t(meta.description, lang);
   const url = mnUrl(lang, key);
   return {
-    title: t(title, lang),
-    description: t(description, lang),
+    title,
+    description,
     alternates: { canonical: url, languages: mnAlternates(key) },
-    openGraph: { type: 'website', url, siteName: brand.name, title: t(title, lang), description: t(description, lang), locale: lang === 'es' ? 'es_ES' : 'en_GB', alternateLocale: lang === 'es' ? ['en_GB'] : ['es_ES'], images: [{ url: `${MN_BASE_URL}/og.png` }] },
-    twitter: { card: 'summary_large_image', title: t(title, lang), description: t(description, lang) },
+    openGraph: { type: 'website', url, siteName: brand.name, title, description, locale: mediaLocale[lang].replace('-', '_'), alternateLocale: mnLangs.filter(other => other !== lang).map(other => mediaLocale[other].replace('-', '_')), images: [{ url: `${MN_BASE_URL}/og.png` }] },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 

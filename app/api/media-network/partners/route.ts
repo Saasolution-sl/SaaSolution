@@ -1,3 +1,4 @@
+import { verificationMail } from '@/lib/media-network/verification-mail';
 import { mailerReady, sendMail, usingDevOutbox } from '@/lib/media-network/mailer';
 import { partnerSchema } from '@/lib/media-network/schemas';
 import { createApplication, issueVerification } from '@/lib/media-network/service';
@@ -26,8 +27,7 @@ export async function POST(request: Request) {
   try {
     await sendMail({
       to: input.email,
-      subject: 'Your verification code — SaaSolution Media Network',
-      text: `Your verification code is ${out.issued.code}. It expires in 15 minutes.\n\nThis confirms your email for your media-partner application. It does not create any commitment.\n\nSaaSolutions SL, Ceuta, Spain`,
+      ...verificationMail(input.locale ?? 'en', out.issued.code, 'verification'),
     });
   } catch { return fail('delivery', 503); }
   return json({ id: out.id, resumeToken: out.resumeToken, ...(usingDevOutbox() ? { devCode: out.issued.code } : {}) }, 201);

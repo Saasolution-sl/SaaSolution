@@ -1,5 +1,6 @@
 'use client';
 
+import { localized, copyFor } from '@/lib/media-network/localize';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adCategories, type ChannelDef, industryOptions } from '@/lib/media-network/catalog';
 import { campaignSchema } from '@/lib/media-network/schemas';
@@ -127,7 +128,7 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
 }
 
 export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang; statuses: Record<ChannelKey, AvailabilityStatus>;choices:ChannelDef[] }) {
-  const tl = (d: Dict) => d[lang];
+  const tl = (d: Dict) => localized(d, lang);
   const [s, setS] = useState<State>(blank);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -273,7 +274,7 @@ export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang
     setNote(tl(T.server[String(r.json.error)] ?? T.server.generic));
   }
 
-  const summary = useMemo(() => channels.filter((c) => s.channels.includes(c.key)).map((c) => c.name[lang]).join(', '), [s.channels, lang,channels]);
+  const summary = useMemo(() => channels.filter((c) => s.channels.includes(c.key)).map((c) => localized(c.name, lang)).join(', '), [s.channels, lang,channels]);
   const fieldErr = (k: string) => (errors[k] ? tl(T.errors[errors[k]] ?? T.errors.required) : undefined);
   const inputProps = (id: string, value: string, onChange: (v: string) => void, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => ({
     id, value, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value), 'aria-invalid': errors[id] ? true : undefined,
@@ -285,7 +286,7 @@ export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang
       <section className="mn-section mn-wizard mn-success-panel" aria-live="polite">
         <h2 ref={headingRef} tabIndex={-1}>{tl(T.doneTitle)}</h2>
         <p className="mn-ref">{tl(T.reference)}: <strong>{done.reference}</strong></p>
-        <p>{done.selfService ? (lang==='es'?'Abra el portal para seleccionar espacios, revisar el precio y reservar su campaña de prueba.':'Open the portal to select placements, review pricing and reserve your sandbox campaign.') : done.kind === 'quotation_request' ? tl(T.doneQuote) : tl(T.doneBooking)}</p>
+        <p>{done.selfService ? (copyFor(lang, 'Open the portal to select placements, review pricing and reserve your sandbox campaign.', 'Abra el portal para seleccionar espacios, revisar el precio y reservar su campaña de prueba.')) : done.kind === 'quotation_request' ? tl(T.doneQuote) : tl(T.doneBooking)}</p>
         {done.manualReview && <p className="mn-note">{tl(T.doneManual)}</p>}
         <p>{tl(T.portalHint)} <a href={mnPath(lang, 'portal')}>{tl(T.portalLink)}</a></p>
       </section>
@@ -335,8 +336,8 @@ export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang
                 return (
                   <label key={ch.key} className={`mn-pick${s.channels.includes(ch.key) ? ' on' : ''}${disabled ? ' off' : ''}`}>
                     <input type="checkbox" disabled={disabled} checked={s.channels.includes(ch.key)} onChange={(e) => set('channels', e.target.checked ? [...s.channels, ch.key] : s.channels.filter((k) => k !== ch.key))} />
-                    <span><strong>{ch.name[lang]}</strong><em className={`mn-badge mn-badge-${st}`}>{statusLabels[st][lang]}</em>
-                      <small>{action === 'quotation' ? D('Quotation request — no onboarded inventory yet', 'Solicitud de presupuesto: aún sin inventario incorporado')[lang] : disabled ? D('Not open for campaigns — register interest on its page', 'No abierto a campañas: registre su interés en su página')[lang] : ''}</small></span>
+                    <span><strong>{localized(ch.name, lang)}</strong><em className={`mn-badge mn-badge-${st}`}>{localized(statusLabels[st], lang)}</em>
+                      <small>{action === 'quotation' ? localized(D('Quotation request — no onboarded inventory yet', 'Solicitud de presupuesto: aún sin inventario incorporado'), lang) : disabled ? localized(D('Not open for campaigns — register interest on its page', 'No abierto a campañas: registre su interés en su página'), lang) : ''}</small></span>
                   </label>
                 );
               })}

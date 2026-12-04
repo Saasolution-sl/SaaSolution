@@ -25,7 +25,7 @@ export function MediaShell({ lang, page, crumbs, children, structured }: { lang:
     ],
   };
   return (
-    <div className={`mn ${sans.variable} ${mono.variable} ${display.variable}`} lang={lang} data-i18n-skip>
+    <div className={`mn ${sans.variable} ${mono.variable} ${display.variable}`} lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} data-i18n-skip>
       <a className="mn-skip" href="#main">{t(c.nav.skip, lang)}</a>
       <header className="mn-header">
         <Link href="/" className="mn-brand" aria-label="SaaSolutions SL">SaaSolutions <sup>SL</sup></Link>
@@ -37,12 +37,7 @@ export function MediaShell({ lang, page, crumbs, children, structured }: { lang:
           <Link href={mnPath(lang, 'portal')} aria-current={page === 'portal' ? 'page' : undefined}>{t(c.nav.portal, lang)}</Link>
         </nav>
         <div className="mn-header-actions">
-          <span className="mn-lang" data-i18n-skip>
-            {(['en', 'es'] as Lang[]).map((l) => l === lang
-              ? <span key={l} aria-current="true">{l.toUpperCase()}</span>
-              : <a key={l} href={mnPath(l, page)} hrefLang={l} lang={l} aria-label={l === 'es' ? 'Español' : 'English'}>{l.toUpperCase()}</a>)}
-          </span>
-          <DriveLanguageSwitcher compact />
+          <DriveLanguageSwitcher compact pageLocale={lang} />
         </div>
       </header>
 
