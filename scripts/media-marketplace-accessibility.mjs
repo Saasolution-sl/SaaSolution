@@ -27,8 +27,16 @@ try {
   for(const [width,height] of [[1440,900],[390,844]]) {
     await page.setViewportSize({width,height});
     for(const prefix of ['/media-network','/es/media-network']) {
-      for(const path of ['/advertise','/portal']) {
-        await page.goto(new URL(prefix+path,origin).href,{waitUntil:'networkidle',timeout:90000});
+      for(const path of ['', '/advertise','/portal']) {
+        const url = new URL(prefix + path, origin).href;
+        if (path === '/advertise') {
+          const label = prefix.startsWith('/es') ? 'Iniciar una campaña' : 'Start a campaign';
+          await page.getByRole('link', {name: label, exact: true}).first().click();
+          await page.waitForURL(url);
+          await page.locator('.mn-wizard').waitFor();
+        } else {
+          await page.goto(url, {waitUntil:'networkidle',timeout:90000});
+        }
         if(path==='/portal') await page.getByRole('button',{name:prefix.startsWith('/es')?'Abrir':'Open',exact:true}).first().click();
         await page.evaluate(axe);
         const violations=await page.evaluate(async()=>{

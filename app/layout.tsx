@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import './consulting.css';
 import './media-network.css';
+import './media-network-home.css';
 import { LanguageProvider } from './i18n/language-provider';
 
 export const metadata: Metadata = {

@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react';
+import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import Link from 'next/link';
 import { DriveLanguageSwitcher } from '@/app/i18n/language-provider';
 import { brand, c, t } from '@/lib/media-network/content';
 import { mnPath, mnUrl, MN_BASE_URL, type Lang, type MnPageKey } from '@/lib/media-network/routes';
 import type { L } from '@/lib/media-network/types';
+
+// Self-hosted by Next at build time (no request to Google from visitors' browsers).
+const sans = Geist({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
+const display = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-display', display: 'swap' });
 
 export type Crumb = { label: L; page: MnPageKey };
 
@@ -19,7 +25,7 @@ export function MediaShell({ lang, page, crumbs, children, structured }: { lang:
     ],
   };
   return (
-    <div className="mn" lang={lang} data-i18n-skip>
+    <div className={`mn ${sans.variable} ${mono.variable} ${display.variable}`} lang={lang} data-i18n-skip>
       <a className="mn-skip" href="#main">{t(c.nav.skip, lang)}</a>
       <header className="mn-header">
         <Link href="/" className="mn-brand" aria-label="SaaSolutions SL">SaaSolutions <sup>SL</sup></Link>

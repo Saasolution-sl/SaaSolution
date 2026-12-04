@@ -1,14 +1,15 @@
 import Link from 'next/link';
-import { channelByKey, channels, industryLabels } from '@/lib/media-network/catalog';
+import { channelByKey, industryLabels } from '@/lib/media-network/catalog';
 import { brand, c, t } from '@/lib/media-network/content';
-import { allChannelStatuses,channelDirectory } from '@/lib/media-network/inventory';
+import { allChannelStatuses, channelDirectory } from '@/lib/media-network/inventory';
 import { mnPath, type Lang } from '@/lib/media-network/routes';
 import { read } from '@/lib/media-network/store';
 import { channelAction, partnerIndustries, statusLabels, type AvailabilityStatus, type ChannelKey } from '@/lib/media-network/types';
 import { ChannelVisual } from './visuals';
 import { CampaignWizard } from './campaign-wizard';
 import { PartnerForm } from './partner-form';
-import { DataRequestForm, InterestForm } from './small-forms';
+import { InterestForm } from './small-forms';
+import { LandingPage } from './landing/landing';
 
 /** Live channel availability (60 s cache, refreshed immediately when an administrator changes a channel). */
 export const getStatuses = () => read((tx) => allChannelStatuses(tx));
@@ -17,70 +18,8 @@ export function StatusBadge({ status, lang }: { status: AvailabilityStatus; lang
   return <span className={`mn-badge mn-badge-${status}`}><span aria-hidden="true" className="mn-dot" />{t(statusLabels[status], lang)}</span>;
 }
 
-function ChannelCard({ ch, status, lang }: { ch: (typeof channels)[number]; status: AvailabilityStatus; lang: Lang }) {
-  return (
-    <li className="mn-card">
-      <div className="mn-card-top"><span className="mn-phase">{t(c.channel.phase, lang)} {ch.phase}</span><StatusBadge status={status} lang={lang} /></div>
-      <ChannelVisual channel={ch.key} label={`${t(ch.name, lang)} — ${t(c.channel.conceptual, lang)}`} />
-      <h3><Link href={mnPath(lang, ch.key)}>{t(ch.name, lang)}</Link></h3>
-      <p>{t(ch.tagline, lang)}</p>
-    </li>
-  );
-}
-
 export async function Landing({ lang }: { lang: Lang }) {
-  const statuses = await getStatuses();
-  const L = c.landing;
-  return (
-    <>
-      <section className="mn-hero">
-        <p className="mn-eyebrow">{t(L.eyebrow, lang)}</p>
-        <h1>{t(L.h1, lang)}</h1>
-        <p className="mn-lead">{t(L.lead, lang)}</p>
-        <div className="mn-journeys" aria-labelledby="journeys">
-          <h2 id="journeys" className="mn-sr">{t(L.journeysTitle, lang)}</h2>
-          <article className="mn-journey mn-journey-adv">
-            <h3>{t(L.adv.title, lang)}</h3><p>{t(L.adv.text, lang)}</p>
-            <Link className="mn-btn" href={mnPath(lang, 'advertise')}>{t(L.adv.cta, lang)} <span aria-hidden="true">→</span></Link>
-          </article>
-          <article className="mn-journey mn-journey-par">
-            <h3>{t(L.par.title, lang)}</h3><p>{t(L.par.text, lang)}</p>
-            <Link className="mn-btn mn-btn-light" href={mnPath(lang, 'partners')}>{t(L.par.cta, lang)} <span aria-hidden="true">→</span></Link>
-          </article>
-        </div>
-      </section>
-
-      <section className="mn-section" id="channels" aria-labelledby="channels-h">
-        <h2 id="channels-h">{t(L.channelsTitle, lang)}</h2>
-        <p className="mn-lead-sm">{t(L.channelsLead, lang)}</p>
-        <ul className="mn-grid">{channels.map((ch) => <ChannelCard key={ch.key} ch={ch} status={statuses[ch.key]} lang={lang} />)}</ul>
-        <p className="mn-caption">{t(c.channel.conceptual, lang)}</p>
-      </section>
-
-      <section className="mn-section mn-two" aria-labelledby="honest-h">
-        <div><h2 id="honest-h">{t(L.honestTitle, lang)}</h2>
-          <ul className="mn-list">{L.honest[lang].map((x) => <li key={x}>{x}</li>)}</ul></div>
-        <div><h2>{t(L.trustTitle, lang)}</h2>
-          <ul className="mn-list mn-list-check">{L.trust[lang].map((x) => <li key={x}>{x}</li>)}</ul></div>
-      </section>
-
-      <section className="mn-section" aria-labelledby="how-h">
-        <h2 id="how-h">{t(L.howTitle, lang)}</h2>
-        <ol className="mn-steps">{L.steps[lang].map(([h, p], i) => <li key={h}><span className="mn-step-n">{i + 1}</span><h3>{h}</h3><p>{p}</p></li>)}</ol>
-      </section>
-
-      <section className="mn-section" aria-labelledby="road-h">
-        <h2 id="road-h">{t(L.roadmapTitle, lang)}</h2>
-        <ol className="mn-roadmap">{L.phases[lang].map((p) => <li key={p}>{p}</li>)}</ol>
-      </section>
-
-      <section className="mn-section mn-privacy" aria-labelledby="dsr-h">
-        <h2 id="dsr-h">{lang === 'es' ? 'Sus derechos sobre sus datos' : 'Your data rights'}</h2>
-        <p className="mn-lead-sm">{lang === 'es' ? 'Puede solicitar el acceso, la rectificación o la supresión de sus datos. Verificaremos su identidad y responderemos en un mes.' : 'You can ask for access to, correction of or deletion of your data. We verify your identity and reply within one month.'}</p>
-        <DataRequestForm lang={lang} />
-      </section>
-    </>
-  );
+  return <LandingPage lang={lang} statuses={await getStatuses()} />;
 }
 
 export async function Advertise({ lang }: { lang: Lang }) {
