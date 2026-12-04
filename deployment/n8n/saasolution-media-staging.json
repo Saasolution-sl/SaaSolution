@@ -3,6 +3,14 @@
   "active": false,
   "nodes": [
     {
+      "id": "sm-manual",
+      "name": "Run staging reconciliation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 180],
+      "parameters": {}
+    },
+    {
       "id": "sm-minute",
       "name": "Every minute",
       "type": "n8n-nodes-base.scheduleTrigger",
@@ -46,6 +54,9 @@
     }
   ],
   "connections": {
+    "Run staging reconciliation": {
+      "main": [[{"node": "Reconcile sandbox campaigns", "type": "main", "index": 0}]]
+    },
     "Every minute": {
       "main": [
         [
