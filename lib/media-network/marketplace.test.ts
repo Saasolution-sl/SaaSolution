@@ -170,7 +170,7 @@ test('bus-stop draft upload uses the local placements’ actual landscape specif
       meta:{mime:'image/png' as const,width:1920,height:1080,bytes:1024}};
     assert.deepEqual(registerCreative(tx,c,file).issues,[]);
     const updated=tx.get('campaigns',c.id)!;
-    assert.ok(registerCreative(tx,updated,{...file,meta:{...file.meta,width:12,height:12}}).issues.length);
+    assert.ok(registerCreative(tx,updated,{...file,storageKey:'fixture-small',meta:{...file.meta,width:12,height:12}}).issues.length);
   });
 });
 test('package membership, discount floor and original quote survive version changes',async()=>{
