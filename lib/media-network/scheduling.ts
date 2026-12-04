@@ -81,7 +81,8 @@ export function suspendCampaign(tx: Tx, actor: Actor, id: string, reason: string
 export const leaseHours = () => Math.max(1, Math.min(72, Number(process.env.MEDIA_NETWORK_LEASE_HOURS) || 12));
 
 export type ManifestItem = { campaignId: string; placementId: string; creativeId: string; mime: string; validFrom: string; validUntil: string; priority: number; weight: number; slotSeconds: number; hours: unknown; timeZone: string; mediaPath: string; bookingSlot?: string; sha256?: string };
-export type Manifest = { screenId: string; generatedAt: string; leaseExpiresAt: string; syncSeconds: number; items: ManifestItem[]; revoked: string[]; rule: string };
+import { cacheChallenge, type CacheReceipt } from './device-receipts.ts';
+export type Manifest = { screenId: string; generatedAt: string; leaseExpiresAt: string; syncSeconds: number; items: ManifestItem[]; revoked: string[]; rule: string; cacheReceipts?: CacheReceipt[] };
 
 const frequencyWeight = { low: 1, standard: 2, high: 4, exclusive: 8 } as const;
 
@@ -94,6 +95,7 @@ export function buildManifest(tx: Tx, screenId: string, now = new Date()): { man
   const lease = new Date(now.getTime() + leaseHours() * 3600_000);
   const t = now.toISOString();
   const items: ManifestItem[] = [];
+  const receipts = new Map<string,CacheReceipt>();
   for (const p of tx.list('placements', (x) => x.screenId === screenId)) {
     if (placementBlockers(tx, p).length > 0) continue;
     for (const c of tx.list('campaigns', (x) => x.placementIds.includes(p.id) && ['active', 'scheduled'].includes(x.status))) {
@@ -108,6 +110,9 @@ export function buildManifest(tx: Tx, screenId: string, now = new Date()): { man
           const from=slot.at+slot.offset*1000, until=from+(b.seconds+2)*1000;
           if(until<=now.getTime() || from>=lease.getTime()) continue;
           const media=b.media[((slot.at-start)/(b.everyMinutes*60000))%b.media.length];
+          const key = [b.id,p.id,media.id].join('|');
+          if (!receipts.has(key)) receipts.set(key,cacheChallenge(screenId,
+            {quote:b.id,placement:p.id,creative:media.id,digest:media.sha256},lease.getTime()));
           items.push({campaignId:c.id,placementId:p.id,creativeId:media.id,sha256:media.sha256,mime:'image/png',
             validFrom:new Date(from).toISOString(),validUntil:new Date(until).toISOString(),bookingSlot:new Date(slot.at).toISOString(),
             slotSeconds:b.seconds,priority:c.priority,weight:1,hours:p.hours,timeZone:p.timeZone,
@@ -134,6 +139,7 @@ export function buildManifest(tx: Tx, screenId: string, now = new Date()): { man
   const manifest: Manifest = {
     screenId, generatedAt: t, leaseExpiresAt: lease.toISOString(), syncSeconds: 60,
     items: items.sort((a, b) => b.priority - a.priority), revoked: [...new Set(revoked)],
+    ...(receipts.size ? {cacheReceipts:[...receipts.values()]} : {}),
     rule: 'Play an item only while now < min(validUntil, leaseExpiresAt). Never play anything listed in revoked.',
   };
   return { manifest, signature: hmac(JSON.stringify(manifest), deviceKey(screenId)) };

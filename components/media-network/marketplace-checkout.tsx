@@ -83,6 +83,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
        {offer.media.map(m=>{const cr=creatives.find(v=>v.id===m.id);return cr && <img key={m.id} src={cr.url} alt={cr.filename}
          style={{background:'black',width:'100%',maxWidth:480,aspectRatio:l.width+'/'+l.height,objectFit:'contain'}}/>;})}
        <p>{t('Policy','Política')} {l.policy} · {t('Terms','Condiciones')} {l.terms}</p>
+       {l.cacheReceipts.length>0 && <p>{t('Device confirmed cached media','El dispositivo confirmó la descarga')} · {date(l.cacheReceipts[0].at,l.timeZone)}</p>}
        <p>{t('Verified plays','Reproducciones verificadas')} {l.verified} · {t('Missed','Omitidas')} {l.missed}</p>
      </details>)}
      {['held','pending'].includes(offer.status) && <fieldset disabled={busy}><legend>{t('Review and approve','Revisar y aprobar')}</legend>

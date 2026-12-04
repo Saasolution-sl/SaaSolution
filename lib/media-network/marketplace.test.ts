@@ -19,6 +19,7 @@ import {buildManifest,sweep} from './scheduling.ts';
 import {marketplaceView} from './marketplace-report.ts';
 import {settleDelivery} from './marketplace-operations.ts';
 import {recordPlay} from './playback-events.ts';
+import {acceptCacheReceipt} from './device-receipts.ts';
 import {acceptQuote} from './portal.ts';
 import {newId} from './security.ts';
 import type {BookingInput} from './marketplace-types.ts';
@@ -214,7 +215,14 @@ test('verified payment provisions once; valid proof earns delivery; replay, inco
     const at=Date.parse(c.startUtc!);
     const screen=tx.get('screens','scr_demo_mall')!;
     tx.put('screens',{...screen,lastSeenAt:c.startUtc});
-    const item=buildManifest(tx,screen.id,new Date(at)).manifest.items.find(i=>i.campaignId===c.id)!;
+    const {manifest}=buildManifest(tx,screen.id,new Date(at));
+    const item=manifest.items.find(i=>i.campaignId===c.id)!;
+    const receipt=manifest.cacheReceipts!.find(r=>r.quote===booking.id)!;
+    assert.equal(acceptCacheReceipt(tx,screen,{...receipt,digest:'0'.repeat(64)},at),false);
+    assert.equal(acceptCacheReceipt(tx,{...screen,id:'other'},receipt,at),false);
+    assert.equal(acceptCacheReceipt(tx,screen,receipt,at),true);
+    assert.equal(acceptCacheReceipt(tx,screen,receipt,at),true);
+    assert.equal(tx.list('audit',e=>e.action==='device.media_cached' && e.target===booking.id).length,1);
     assert.ok(item);assert.equal(item.sha256,demoImageHash);
     const play={placementId:mall,campaignId:c.id,creativeId:c.creativeIds[0],at:c.startUtc!,bookingSlot:item.bookingSlot,
       endedAt:new Date(at+15000).toISOString(),mediaHash:demoImageHash};

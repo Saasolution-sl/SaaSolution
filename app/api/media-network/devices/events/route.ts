@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { rateLimited, safeEqual, sha256, clientAddress } from '@/lib/media-network/security';
+import { rateLimited, clientAddress } from '@/lib/media-network/security';
+import { authenticatedScreen } from '@/lib/media-network/device-receipts';
 import { transaction } from '@/lib/media-network/store';
 import { recordPlay } from '@/lib/media-network/playback-events';
 import { fail, json, readJson } from '@/lib/media-network/http';
@@ -20,9 +21,9 @@ export async function POST(request: Request) {
   if (!token) return fail('unauthorized', 401);
   const body = await readJson(request, schema, 256 * 1024);
   if (!body.ok) return body.response;
-  const hash = sha256(token);
+
   const out = await transaction((tx) => {
-    const screen = tx.list('screens', (s) => Boolean(s.deviceTokenHash) && safeEqual(s.deviceTokenHash!, hash))[0];
+    const screen = authenticatedScreen(tx, token);
     if (!screen) return null;
     let accepted = 0;
     let rejected = 0;

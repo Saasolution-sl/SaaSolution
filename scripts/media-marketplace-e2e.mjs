@@ -113,6 +113,8 @@ try {
   assert.equal(downloaded.confirmation.approval.confirmed.length,9);
   assert.equal(downloaded.invoice.total,downloaded.report.total);
   assert.equal(downloaded.report.lines[0].verified,1);
+  assert.equal(downloaded.report.lines[0].cacheReceipts.length,1);
+  assert.equal(downloaded.report.lines[0].cacheReceipts[0].digest,downloaded.report.media[0].sha256);
   await mkdir(dir,{recursive:true});
   await writeFile(join(dir,'last-acceptance.json'),JSON.stringify({
     campaign:id,start:new Date(start).toISOString(),end:new Date(end).toISOString(),currency:downloaded.report.currency,

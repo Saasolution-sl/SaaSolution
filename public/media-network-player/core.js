@@ -63,8 +63,9 @@ export const clockOffset = (manifest, localNow) => (Number.isFinite(Date.parse(m
 /** ctx: { now (ms, already corrected by clockOffset), leaseExpiresAt (ms), revoked: Set<string>, cached?: Set<string> } */
 export function isPlayable(item, ctx) {
   if (ctx.revoked.has(item.campaignId)) return false;
-  if (ctx.now < Date.parse(item.validFrom)) return false;
-  if (ctx.now >= Math.min(Date.parse(item.validUntil), ctx.leaseExpiresAt)) return false;
+  const from = Date.parse(item.validFrom);
+  const until = Math.min(Date.parse(item.validUntil),ctx.leaseExpiresAt);
+  if (!Number.isFinite(ctx.now) || !(from <= ctx.now && ctx.now < until)) return false;
   if (ctx.cached && !ctx.cached.has(item.creativeId)) return false; // never stream-and-hope: only what is safely stored
   if (!inHourWindows(ctx.now, item.timeZone, item.hours)) return false;
   return item.mime === 'video/mp4' || item.mime.startsWith('image/');

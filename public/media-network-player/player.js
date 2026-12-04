@@ -34,7 +34,13 @@ const debug = (m) => { const el = $('debug'); if (el) el.textContent = `${PLAYER
 function readPairing() {
   const params = new URLSearchParams(location.hash.replace(/^#/, ''));
   if (params.has('reset')) { for (const k of ['token', 'key', 'manifest', 'queue', 'offset']) store.del(k); caches.delete(CACHE); }
-  if (params.get('token') && params.get('key')) { store.set('token', params.get('token')); store.set('key', params.get('key')); }
+  if (params.get('token') && params.get('key')) {
+    if (store.get('token') !== params.get('token') || store.get('key') !== params.get('key')) {
+      for (const field of ['manifest','queue','offset','lastServerTime']) store.del(field);
+    }
+    store.set('token', params.get('token'));
+    store.set('key', params.get('key'));
+  }
   if (location.hash) history.replaceState(null, '', location.pathname + location.search); // credentials never stay in the address bar
 }
 readPairing();
@@ -42,12 +48,19 @@ readPairing();
 function notice(text) { $('notice-text').textContent = text; $('notice').style.display = text ? 'grid' : 'none'; $('stage').style.display = text ? 'none' : 'grid'; }
 
 /* ---------------- state ---------------- */
-let envelope = store.get('manifest');      // last VERIFIED envelope
+let envelope = null; // Restore only after verification with the current device key.
 let offset = store.get('offset', 0);       // server time − device time (ms)
 let cached = new Set();
 let queue = store.get('queue', []);
 const scheduler = createScheduler();
-const nowMs = () => Date.now() + offset;
+let serverAnchor = Date.now() + offset;
+let elapsedAnchor = performance.now();
+const nowMs = () => Math.max(Date.now() + offset, serverAnchor + performance.now() - elapsedAnchor);
+
+async function matchesDigest(blob, expected) {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('') === expected;
+}
 
 /* ---------------- media cache ---------------- */
 const keyReq = (creativeId) => new Request(`${location.origin}/__mn-media/${creativeId}`);
@@ -62,20 +75,32 @@ async function syncMedia(manifest) {
   const wanted = new Map();
   for (const item of manifest.items) wanted.set(item.creativeId, item);
   for (const req of await cache.keys()) { if (!wanted.has(new URL(req.url).pathname.split('/').pop())) await cache.delete(req); }
+  const digests = new Map();
   for (const [id, item] of wanted) {
-    if (await cache.match(keyReq(id))) continue;
     try {
+      const existing = await cache.match(keyReq(id));
+      if (existing && (!item.sha256 || await matchesDigest(await existing.blob(),item.sha256))) {
+        if (item.sha256) digests.set(id,item.sha256);
+        continue;
+      }
+      if (existing) await cache.delete(keyReq(id));
       const res = await fetch(absoluteUrl(API, item.mediaPath), { cache: 'no-store', referrerPolicy: 'no-referrer' });
       if (!res.ok) continue;
-      if(item.sha256) {
-        const digest=await crypto.subtle.digest('SHA-256',await res.clone().arrayBuffer());
-        const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
-        if(hex!==item.sha256) continue;
-      }
+      if (item.sha256 && !(await matchesDigest(await res.clone().blob(), item.sha256))) continue;
       await cache.put(keyReq(id), res);
+      if (item.sha256) digests.set(id,item.sha256);
     } catch { /* retry on the next sync */ }
   }
   await refreshCacheIndex();
+  return digests;
+}
+
+async function acknowledgeCache(manifest, digests, token) {
+  const receipts = (manifest.cacheReceipts ?? []).filter(r => digests.get(r.creative) === r.digest);
+  for (const batch of batches(receipts,100)) {
+    await fetch(API+'/devices/receipts',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({receipts:batch}),referrerPolicy:'no-referrer'});
+  }
 }
 
 /* ---------------- sync ---------------- */
@@ -89,11 +114,15 @@ async function sync() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const env = await res.json();
     if (!(await verifyManifest(env, store.get('key')))) { debug('manifest signature INVALID — ignored'); return; }
+    serverAnchor = Date.parse(env.manifest.generatedAt);
+    elapsedAnchor = performance.now();
     offset = clockOffset(env.manifest, Date.now());
+    store.set('lastServerTime', serverAnchor);
     store.set('offset', offset);
-    await syncMedia(env.manifest);
+    const digests = await syncMedia(env.manifest);
     envelope = env;
     store.set('manifest', env);
+    void acknowledgeCache(env.manifest,digests,token).catch(()=>{}); // Repeat verified cache receipts on the next sync.
     syncDelay = Math.max(15, env.manifest.syncSeconds || 60) * 1000;
     debug(`synced · ${env.manifest.items.length} items · lease until ${env.manifest.leaseExpiresAt}`);
   } catch (e) {
@@ -128,18 +157,31 @@ function context() {
   return m ? { now: nowMs(), leaseExpiresAt: Date.parse(m.leaseExpiresAt), revoked: new Set(m.revoked), cached } : null;
 }
 
+let visibilityRevision = 0;
+document.addEventListener('visibilitychange', () => {
+  visibilityRevision++;
+  if (document.hidden) $('stage').replaceChildren();
+});
+
 async function showItem(item) {
   const cache = await caches.open(CACHE);
   const res = await cache.match(keyReq(item.creativeId));
   if (!res) return false;
-  const url = URL.createObjectURL(await res.blob());
+  const bytes = await res.blob();
+  if (item.sha256 && !(await matchesDigest(bytes, item.sha256))) {
+    await cache.delete(keyReq(item.creativeId));
+    cached.delete(item.creativeId);
+    return false;
+  }
+  const url = URL.createObjectURL(bytes);
   const stage = $('stage');
   const isVideo = item.mime === 'video/mp4';
   const el = document.createElement(isVideo ? 'video' : 'img');
   el.src = url;
   if (isVideo) { el.muted = true; el.playsInline = true; el.autoplay = true; }
   const ready = await new Promise((resolve) => { el.onerror = () => resolve(false); if (isVideo) el.onloadedmetadata = () => resolve(true); else el.onload = () => resolve(true); });
-  if (!ready) { URL.revokeObjectURL(url); return false; }
+  if (!ready || document.hidden) { URL.revokeObjectURL(url); return false; }
+  const visibleSince = visibilityRevision;
   notice('');
   stage.replaceChildren(el);
   const startedMs = nowMs();
@@ -151,9 +193,13 @@ async function showItem(item) {
   while (Date.now() < until) {
     await sleep(Math.min(500, until - Date.now()));
     const ctx = context();
-    if (!ctx || !isPlayable(item, ctx)) { completed = false; break; }
+    if (!ctx || document.hidden || visibleSince !== visibilityRevision || !isPlayable(item, ctx)) {
+      completed = false;
+      break;
+    }
     if (isVideo && el.ended) break;
   }
+  stage.replaceChildren();
   URL.revokeObjectURL(url);
   if (completed) {
     queue.push({ placementId: item.placementId, campaignId: item.campaignId, creativeId: item.creativeId, at: new Date(startedMs).toISOString(),
@@ -169,7 +215,7 @@ async function playLoop() {
   for (;;) {
     if (Date.now() - startedAt > 24 * 3600_000) { location.reload(); return; } // daily refresh keeps long-running kiosks healthy
     const ctx = context();
-    const items = ctx && envelope ? playableItems(envelope.manifest, ctx).filter(item=>!item.bookingSlot ||
+    const items = !document.hidden && ctx && envelope ? playableItems(envelope.manifest, ctx).filter(item=>!item.bookingSlot ||
       ctx.now+item.slotSeconds*1000<=Date.parse(item.validUntil)) : [];
     const item = scheduler.pick(items);
     if (!item) { $('stage').replaceChildren(); notice(store.get('token') ? '' : 'This screen is not paired yet. In the Media Network admin console choose “Pair screen” and open the link on this device.'); await sleep(envelope?.manifest.items.some(i=>i.bookingSlot)?250:3000); continue; }
@@ -186,6 +232,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 
 (async function main() {
   await refreshCacheIndex();
+  const saved = store.get('manifest');
+  if (saved && nowMs() >= store.get('lastServerTime',0) && await verifyManifest(saved, store.get('key'))) {
+    envelope = saved;
+  }
+  setInterval(() => { if (envelope) store.set('lastServerTime', nowMs()); }, 30000);
   void keepAwake();
   void playLoop();
   (async () => { for (;;) { await sync(); await flush(); await sleep(syncDelay); } })();

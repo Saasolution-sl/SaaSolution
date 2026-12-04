@@ -1,6 +1,7 @@
 import { audit } from '@/lib/media-network/audit';
 import { buildManifest } from '@/lib/media-network/scheduling';
-import { rateLimited, safeEqual, sha256 } from '@/lib/media-network/security';
+import { rateLimited } from '@/lib/media-network/security';
+import { authenticatedScreen } from '@/lib/media-network/device-receipts';
 import { clientAddress } from '@/lib/media-network/security';
 import { nowIso, transaction } from '@/lib/media-network/store';
 import { fail, json } from '@/lib/media-network/http';
@@ -15,9 +16,9 @@ export async function GET(request: Request) {
   if (rateLimited(`mn-dev:${clientAddress(request)}`, 240, 15 * 60_000)) return fail('rateLimit', 429);
   const token = /^Bearer (.{20,100})$/.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!token) return fail('unauthorized', 401);
-  const hash = sha256(token);
+
   const out = await transaction((tx) => {
-    const screen = tx.list('screens', (s) => Boolean(s.deviceTokenHash) && safeEqual(s.deviceTokenHash!, hash))[0];
+    const screen = authenticatedScreen(tx, token);
     if (!screen) return null;
     const previous = screen.lastSeenAt;
     tx.put('screens', { ...screen, lastSeenAt: nowIso() });
