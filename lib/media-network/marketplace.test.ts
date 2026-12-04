@@ -204,7 +204,11 @@ test('verified payment provisions once; valid proof earns delivery; replay, inco
     approve(tx,email,c.id,booking.id,[...confirmations],now);
     const s=payFixture(booking.id,tx);
     assert.throws(()=>reconcilePayment(tx,{...s,amount_total:1},now),/mismatch/);
-    reconcilePayment(tx,s,now);reconcilePayment(tx,s,now);
+    process.env.MEDIA_MARKETPLACE_BOOKINGS_PAUSED='1';
+    try {
+      assert.throws(()=>reserve(tx,email,c.id,options(),now),/marketplace_disabled/);
+      reconcilePayment(tx,s,now);reconcilePayment(tx,s,now);
+    } finally {delete process.env.MEDIA_MARKETPLACE_BOOKINGS_PAUSED;}
     assert.equal(tx.list('ledger',l=>l.quoteId===booking.id).length,1);
     assert.equal(tx.get('campaigns',c.id)?.status,'scheduled');
     const at=Date.parse(c.startUtc!);

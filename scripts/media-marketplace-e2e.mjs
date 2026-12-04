@@ -102,7 +102,22 @@ try {
   view=await (await http.get(url)).json();
   assert.equal(view.status,'expired');assert.equal(view.marketplace.offer.lines[0].verified,1);
   assert.equal(view.marketplace.offer.lines[0].missed,0);
-  assert.equal((await http.get(url+'/v1/report')).status(),200);
+  const downloaded = {};
+  for (const document of ['report','invoice','confirmation']) {
+    const response = await http.get(url+'/v1/'+document);
+    assert.equal(response.status(),200);
+    downloaded[document] = await response.json();
+    assert.equal(downloaded[document].campaignId,id);
+    assert.equal(downloaded[document].environment,'Stripe sandbox');
+  }
+  assert.equal(downloaded.confirmation.approval.confirmed.length,9);
+  assert.equal(downloaded.invoice.total,downloaded.report.total);
+  assert.equal(downloaded.report.lines[0].verified,1);
+  await mkdir(dir,{recursive:true});
+  await writeFile(join(dir,'last-acceptance.json'),JSON.stringify({
+    campaign:id,start:new Date(start).toISOString(),end:new Date(end).toISOString(),currency:downloaded.report.currency,
+    totalMinor:downloaded.report.total,verified:downloaded.report.lines[0].verified,missed:downloaded.report.lines[0].missed
+  },null,2));
   console.log('PASS real browser proof, campaign expiry, delivery report verified in '+Math.round((Date.now()-started)/1000)+' seconds');
 } catch(e) {
   if(page.url().startsWith(origin)) console.error('Page headings:',await page.locator('h1,h2,h3,[role=status]').allTextContents());

@@ -12,6 +12,7 @@ import type { Booking, BookingInput, BookingLine, Slot, Tariff } from './marketp
 export const cycleMs = 300_000;
 const maxPeriod = 31 * 86400_000;
 export const marketplaceEnabled = () => process.env.MEDIA_MARKETPLACE_MODE === 'sandbox';
+export const bookingsOpen = () => marketplaceEnabled() && process.env.MEDIA_MARKETPLACE_BOOKINGS_PAUSED !== '1';
 export const confirmations = ['media','previews','locations','schedule','frequency','priceAndTax','rights','policies','cancellation'] as const;
 export const selection = z.strictObject({
   placementIds: z.array(z.string().regex(/^[\w-]{1,80}$/)).min(1).max(12)
@@ -112,7 +113,7 @@ function evidence(tx: Tx,c: Campaign, ids: string[], now: number, approveMedia: 
 }
 export function validEvidence(tx: Tx,c: Campaign,b: Booking,now = Date.now()) {
   try {
-    return canonical(c.placementIds) === canonical(b.lines.map(l=>l.placementId)) &&
+    return marketplaceEnabled() && canonical(c.placementIds) === canonical(b.lines.map(l=>l.placementId)) &&
       evidence(tx,c,c.placementIds,now,false).fingerprint === b.fingerprint;
   } catch(e) { if(e instanceof BookingError) return false; throw e; }
 }
@@ -175,7 +176,7 @@ function budgetMinor(budget:number) {
 }
 
 export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now = Date.now(), simulate: boolean | 'recommendation-line'=false) {
-  requireBooking(marketplaceEnabled(),'marketplace_disabled');
+  requireBooking(bookingsOpen(),'marketplace_disabled');
   requireBooking(selection.safeParse(input).success,'invalid_selection');
   const c=ownedCampaign(tx,email,id);
   if(!simulate) expireHolds(tx,now);
@@ -255,7 +256,7 @@ export function recommend(tx: Tx, email: string, id: string, input: Omit<Booking
 
 export function approve(tx: Tx,email: string,id: string,qid: string,checks: string[],now=Date.now()) {
   const c=ownedCampaign(tx,email,id), b=tx.get('bookings',qid);
-  requireBooking(marketplaceEnabled() && b && c.quoteId===qid && b.campaignId===id && c.status==='quoted' &&
+  requireBooking(bookingsOpen() && b && c.quoteId===qid && b.campaignId===id && c.status==='quoted' &&
     ['held','pending'].includes(b.status) && Date.parse(b.expiresAt)>now,'quote_expired_or_changed');
   requireBooking(checks.length===confirmations.length && confirmations.every(k=>checks.includes(k)),'confirmations_required');
   requireBooking(validEvidence(tx,c,b,now),'approval_invalidated');

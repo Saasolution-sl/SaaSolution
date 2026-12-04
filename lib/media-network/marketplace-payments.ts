@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 import { audit } from './audit.ts';
-import { expireHolds, marketplaceEnabled, notify, requireBooking, roundRatio, validEvidence } from './marketplace.ts';
+import { bookingsOpen, expireHolds, marketplaceEnabled, notify, requireBooking, roundRatio, validEvidence } from './marketplace.ts';
 import type { Booking } from './marketplace-types.ts';
 import { base, read, transaction, type Tx } from './store.ts';
 import { sha256 } from './security.ts';
@@ -17,6 +17,7 @@ function portalUrl() {
   return url.origin+'/media-network/portal';
 }
 export async function beginCheckout(id: string,email: string) {
+  requireBooking(bookingsOpen(),'marketplace_disabled');
   const {b,q,c}=await read(tx=>{
     const b=tx.get('bookings',id),q=tx.get('quotes',id),c=b && tx.get('campaigns',b.campaignId);
     requireBooking(b && q && c?.emailVerified && c.resumeEmail===email && c.quoteId===id && c.status==='quoted' &&
