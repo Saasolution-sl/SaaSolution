@@ -78,12 +78,27 @@ export function saveDraft(tx: Tx, c: Campaign, data: Partial<CampaignData>): Cam
 }
 
 /* ---------------- creatives ---------------- */
-export function registerCreative(tx: Tx, c: Campaign, file: { filename: string; storageKey: string; sha256: string; meta: CreativeMeta; scan: Creative['scan'] }): Creative {
-  const channels = (c.data.channels ?? []) as ChannelKey[];
-  const issues = channels.flatMap((ch) => {
+function draftMediaIssues(tx:Tx,c:Campaign,meta:CreativeMeta) {
+  const channels = c.data.channels ?? [];
+  if (process.env.MEDIA_MARKETPLACE_MODE==='sandbox') {
+    const matches=tx.list('placements',p=>p.demo===true && p.tenantId===c.tenantId && channels.includes(p.channelKey)
+      && !!p.marketplaceTariff && !!p.spec && placementBlockers(tx,p).length===0 && !categoryBlocked(p,c.data.category));
+    const local=matches.filter(p=>{
+      const venue=tx.get('locations',p.locationId);
+      return venue?.city.toLowerCase()===c.data.city?.toLowerCase() && sameCountry(venue?.country,c.data.country);
+    });
+    if (local.length) {
+      const results=local.map(p=>validateAgainstSpec(meta,p.spec!).map(issue=>p.name+' · '+issue));
+      return results.some(issues=>issues.length===0) ? [] : [...new Set(results.flat())];
+    }
+  }
+  return channels.flatMap((ch) => {
     const spec = channelDefinition(tx,ch)?.spec;
-    return spec ? validateAgainstSpec(file.meta, spec).map((i) => `${ch}: ${i}`) : [];
+    return spec ? validateAgainstSpec(meta, spec).map((i) => `${ch}: ${i}`) : [];
   });
+}
+export function registerCreative(tx: Tx, c: Campaign, file: { filename: string; storageKey: string; sha256: string; meta: CreativeMeta; scan: Creative['scan'] }): Creative {
+  const issues = draftMediaIssues(tx,c,file.meta);
   const creative: Creative = {
     ...base(c.tenantId, newId('crt')), campaignId: c.id, ownerOrgId: c.ownerOrgId, filename: safeDisplayName(file.filename), mime: file.meta.mime,
     bytes: file.meta.bytes, sha256: file.sha256, storageKey: file.storageKey, width: file.meta.width, height: file.meta.height, durationSec: file.meta.durationSec,
@@ -118,7 +133,9 @@ export function submitCampaign(tx: Tx, c: Campaign, fieldErrors: (e: import('zod
   const display = creatives.filter((x) => x.mime !== 'application/pdf');
   if (display.length === 0 && !d.designAssistance) return { ok: false, error: 'no_creative' };
   // Technical problems must be fixed or the advertiser must request design help.
-  if (!d.designAssistance && display.every((x) => x.issues.length > 0)) return { ok: false, error: 'bad_creative' };
+  if (!d.designAssistance && display.every(x => draftMediaIssues(tx,c,{...x,mime:x.mime as CreativeMeta['mime']}).length>0)) {
+    return {ok:false,error:'bad_creative'};
+  }
 
   const window = computeWindow(d);
   // Placements of the selected channels in the selected country/city that can actually take a campaign today.

@@ -1,7 +1,8 @@
 import { mailerReady, sendMail, staffInbox } from '@/lib/media-network/mailer';
 import { fieldErrors } from '@/lib/media-network/schemas';
 import { authDraft, submitCampaign } from '@/lib/media-network/service';
-import { transaction } from '@/lib/media-network/store';
+import { read, transaction } from '@/lib/media-network/store';
+import { candidates,marketplaceEnabled } from '@/lib/media-network/marketplace';
 import { draftTokenOf, emailEscape, fail, guard, json, killed } from '@/lib/media-network/http';
 
 export const runtime = 'nodejs';
@@ -21,6 +22,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!result) return fail('notFound', 404);
   if (!result.ok) return fail(result.error, result.error === 'validation' ? 400 : 409, result.fields ? { fields: result.fields } : {});
 
+  if (marketplaceEnabled() && !result.manualReview) {
+    const selfService=await read(tx=>{
+      const c=tx.get('campaigns',id)!;
+      return !c.data.destinationUrl && candidates(tx,c).some(option=>{
+        const tariff=tx.get('placements',option.id)?.marketplaceTariff;
+        return c.creativeIds.length>0 && c.creativeIds.every(id=>{
+          const media=tx.get('creatives',id);
+          return media?.scan==='clean' && media.review!=='rejected' && tariff?.approvedImages.includes(media.sha256);
+        });
+      });
+    });
+    if(selfService) return json({...result,selfService:true});
+  }
   // Notify staff and acknowledge the advertiser. Failure here never loses the submission (it is stored).
   let notified = true;
   try {

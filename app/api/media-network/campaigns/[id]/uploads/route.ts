@@ -27,7 +27,7 @@ export async function POST(request: Request, { params }: Ctx) {
 
   const creative = await transaction((tx) => {
     const c = authDraft(tx, id, draftTokenOf(request));
-    if (!c) return null;
+    if (!c || c.status!=='draft' || c.creativeIds.length>=MAX_FILES_PER_CAMPAIGN) return null;
     return registerCreative(tx, c, { filename: file!.name, storageKey: accepted.storageKey, sha256: accepted.sha256, meta: { ...accepted.sniffed, bytes: accepted.buffer.length }, scan: accepted.scan });
   });
   if (!creative) return fail('notFound', 404);

@@ -118,7 +118,7 @@ const stepFields: string[][] = [
 ];
 
 type Creative = { id: string; filename: string; mime: string; bytes: number; width?: number; height?: number; issues: string[]; scan: string };
-type Done = { reference: string; kind: 'booking_request' | 'quotation_request'; manualReview: boolean };
+type Done = { reference: string; kind: 'booking_request' | 'quotation_request'; manualReview: boolean; selfService?:boolean };
 
 function Field({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -285,7 +285,7 @@ export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang
       <section className="mn-section mn-wizard mn-success-panel" aria-live="polite">
         <h2 ref={headingRef} tabIndex={-1}>{tl(T.doneTitle)}</h2>
         <p className="mn-ref">{tl(T.reference)}: <strong>{done.reference}</strong></p>
-        <p>{done.kind === 'quotation_request' ? tl(T.doneQuote) : tl(T.doneBooking)}</p>
+        <p>{done.selfService ? (lang==='es'?'Abra el portal para seleccionar espacios, revisar el precio y reservar su campaña de prueba.':'Open the portal to select placements, review pricing and reserve your sandbox campaign.') : done.kind === 'quotation_request' ? tl(T.doneQuote) : tl(T.doneBooking)}</p>
         {done.manualReview && <p className="mn-note">{tl(T.doneManual)}</p>}
         <p>{tl(T.portalHint)} <a href={mnPath(lang, 'portal')}>{tl(T.portalLink)}</a></p>
       </section>

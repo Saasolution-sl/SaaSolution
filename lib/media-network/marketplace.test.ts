@@ -22,6 +22,7 @@ import {settleDelivery} from './marketplace-operations.ts';
 import {recordPlay} from './playback-events.ts';
 import {acceptCacheReceipt} from './device-receipts.ts';
 import {acceptQuote} from './portal.ts';
+import {registerCreative} from './service.ts';
 import {newId} from './security.ts';
 import type {BookingInput} from './marketplace-types.ts';
 
@@ -159,6 +160,17 @@ test('budget suggestions use tax-inclusive quotes and seasonal prices apply at h
     assert.equal(booking.lines[0].slots[5].period,period.label);
     assert.equal(booking.lines[0].slots[6].period,undefined);
     tx.put('placements',p);
+  });
+});
+test('bus-stop draft upload uses the local placements’ actual landscape specification',async()=>{
+  await transaction(tx=>{
+    const draft=campaign(tx);
+    const c=tx.put('campaigns',{...draft,status:'draft',data:{...draft.data,channels:['bus-stops']}});
+    const file={filename:'fixture.png',storageKey:'fixture',sha256:demoImageHash,scan:'clean' as const,
+      meta:{mime:'image/png' as const,width:1920,height:1080,bytes:1024}};
+    assert.deepEqual(registerCreative(tx,c,file).issues,[]);
+    const updated=tx.get('campaigns',c.id)!;
+    assert.ok(registerCreative(tx,updated,{...file,meta:{...file.meta,width:12,height:12}}).issues.length);
   });
 });
 test('package membership, discount floor and original quote survive version changes',async()=>{
