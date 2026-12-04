@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { audit } from './audit.ts';
 import { bookingsOpen, expireHolds, marketplaceEnabled, notify, requireBooking, roundRatio, validEvidence } from './marketplace.ts';
 import type { Booking } from './marketplace-types.ts';
+import type { Quote } from './records.ts';
 import { base, read, transaction, type Tx } from './store.ts';
 import { sha256 } from './security.ts';
 import { sweep, suspendCampaign } from './scheduling.ts';
@@ -16,12 +17,17 @@ function portalUrl() {
   requireBooking(url.protocol==='https:' || (url.protocol==='http:' && ['localhost','127.0.0.1'].includes(url.hostname)),'checkout_origin');
   return url.origin+'/media-network/portal';
 }
+function approvedAmountMatches(b:Booking,q:Quote) {
+  const snapshot = b.approval?.snapshot;
+  return q.totalCents === b.lines.reduce((sum,line)=>sum+line.subtotal+line.tax,0)
+    && (!snapshot || (snapshot.quote===q.id && snapshot.currency===q.currency && snapshot.totalMinor===q.totalCents));
+}
 export async function beginCheckout(id: string,email: string) {
   requireBooking(bookingsOpen(),'marketplace_disabled');
   const {b,q,c}=await read(tx=>{
     const b=tx.get('bookings',id),q=tx.get('quotes',id),c=b && tx.get('campaigns',b.campaignId);
     requireBooking(b && q && c?.emailVerified && c.resumeEmail===email && c.quoteId===id && c.status==='quoted' &&
-      b.status==='pending' && b.approval && validEvidence(tx,c,b) && Date.parse(b.expiresAt)>Date.now(),'quote_expired_or_changed');
+      b.status==='pending' && b.approval && approvedAmountMatches(b,q) && validEvidence(tx,c,b) && Date.parse(b.expiresAt)>Date.now(),'quote_expired_or_changed');
     return {b,q,c};
   });
   const stripe=stripeClient();
@@ -75,7 +81,7 @@ export function reconcilePayment(tx: Tx,s: PaymentSnapshot,now=Date.now(),failed
   const c=tx.get('campaigns',b.campaignId),q=tx.get('quotes',b.id);
   requireBooking(c && q && s.mode==='payment' && s.client_reference_id===c.id && s.metadata.owner===c.ownerOrgId &&
     s.metadata.campaign===c.id && s.metadata.fingerprint===b.fingerprint && s.customer_email===c.resumeEmail &&
-    s.amount_total===q.totalCents && s.currency===q.currency.toLowerCase() && b.approval &&
+    s.amount_total===q.totalCents && s.currency===q.currency.toLowerCase() && b.approval && approvedAmountMatches(b,q) &&
     (!b.sessionId || s.id===b.sessionId),'payment_mismatch');
   if(b.paidMinor!==undefined) return;
   if(s.payment_status!=='paid') {

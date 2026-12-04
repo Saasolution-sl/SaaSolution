@@ -18,7 +18,7 @@ export const selection = z.strictObject({
   placementIds: z.array(z.string().regex(/^[\w-]{1,80}$/)).min(1).max(12)
     .refine(ids => new Set(ids).size === ids.length),
   seconds: z.number().int().min(5).max(30), everyMinutes: z.union([z.literal(5),z.literal(10),z.literal(15)]),
-  exclusive: z.boolean()
+  exclusive: z.boolean(), packageId:z.string().regex(/^[\w-]{1,60}$/).optional()
 });
 export class BookingError extends Error {}
 export function requireBooking(ok: unknown, reason: string): asserts ok {
@@ -137,7 +137,11 @@ function heldSlots(tx: Tx,screenId: string,c: Campaign,now: number) {
   }
   return byTime;
 }
-function makeSlots(c: Campaign, p: Placement,t: Tariff,input: BookingInput,held: Map<number,Slot[]>,start: number,end: number) {
+export function hourlyPrice(t:Tariff,demand:number,peak:number,period=10000,packageBps=10000) {
+  const basis = BigInt(t.hourlyMinor)*BigInt(demand)*BigInt(peak)*BigInt(period)*BigInt(packageBps);
+  return Math.max(t.floorMinor,Math.min(t.ceilingMinor,roundRatio(basis,10000000000000000n)));
+}
+function makeSlots(c: Campaign, p: Placement,t: Tariff,input: BookingInput,held: Map<number,Slot[]>,start: number,end: number,packageBps:number) {
   const slots: Slot[]=[];
   let sum = 0n;
   const period = input.everyMinutes * 60000;
@@ -158,8 +162,7 @@ function makeSlots(c: Campaign, p: Placement,t: Tariff,input: BookingInput,held:
     const demand=t.dynamic ? t.demand.filter(v=>used*10000>=v.fromBps*t.capacitySeconds).at(-1)?.factorBps ?? 10000 : 10000;
     const peak=t.peakHours.length && inHourWindows(at,p.timeZone,t.peakHours) ? t.peakBps : 10000;
     const periodRule = t.periods?.find(p => Date.parse(p.from) <= at && at < Date.parse(p.until));
-    const rate = roundRatio(BigInt(t.hourlyMinor) * BigInt(demand) * BigInt(peak) * BigInt(periodRule?.factorBps ?? 10000), 1000000000000n);
-    const hourlyMinor = Math.max(t.floorMinor, Math.min(t.ceilingMinor, rate));
+    const hourlyMinor=hourlyPrice(t,demand,peak,periodRule?.factorBps,packageBps);
     slots.push({at,offset,reserved,factorBps:demand,peakBps:peak,hourlyMinor,
       ...(periodRule ? {period:periodRule.label,periodBps:periodRule.factorBps} : {})});
     sum+=BigInt(hourlyMinor)*BigInt(input.exclusive?t.capacitySeconds:input.seconds);
@@ -188,6 +191,12 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
   requireBooking(start>now && end>start && end-start<=maxPeriod && start%cycleMs===0 && end%cycleMs===0,'five_minute_window_required');
   const eligible = new Set(candidates(tx,c,now).map(p=>p.id));
   requireBooking(input.placementIds.every(pid=>eligible.has(pid)),'placement_unavailable');
+  const group = input.packageId ? tx.get('packages',input.packageId) : undefined;
+  if (input.packageId) {
+    requireBooking(group && group.tenantId===c.tenantId && group.definition.enabled
+      && group.definition.placementIds.length===input.placementIds.length
+      && group.definition.placementIds.every(pid=>input.placementIds.includes(pid)), 'package_unavailable');
+  }
   const {targets,media,fingerprint}=evidence(tx,c,input.placementIds,now,!simulate);
   requireBooking(new Set(targets.map(x=>x.s.id)).size===targets.length,'duplicate_screen');
   const lines: BookingLine[]=targets.map(({p,t,s,l})=>{
@@ -196,9 +205,10 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
       !['expired','cancelled','rejected'].includes(x.status) && !!x.startUtc && !!x.endUtc && x.startUtc<c.endUtc! && x.endUtc>c.startUtc! &&
       x.placementIds.some(pid=>tx.get('placements',pid)?.screenId===s.id));
     requireBooking(!legacy.length,'existing_commitment');
-    const {slots,subtotal}=makeSlots(c,p,t,input,heldSlots(tx,s.id,c,now),start,end);
+    const {slots,subtotal}=makeSlots(c,p,t,input,heldSlots(tx,s.id,c,now),start,end,group?.definition.factorBps ?? 10000);
     return {placementId:p.id,name:p.name,timeZone:p.timeZone,screenId:s.id,partnerId:l.partnerId,width:s.width!,height:s.height!,
       version:t.version,terms:t.termsVersion,policy:t.policyVersion,partnerBps:t.partnerBps,taxBps:t.taxBps,taxLabel:t.taxLabel,
+      ...(group ? {package:{id:group.id,name:group.definition.name,version:group.definition.version,factorBps:group.definition.factorBps}} : {}),
       slots,subtotal,tax:roundRatio(BigInt(subtotal)*BigInt(t.taxBps),10000n)};
   });
   const total=lines.reduce((n,l)=>n+l.subtotal+l.tax,0);
@@ -224,7 +234,7 @@ export function reserve(tx: Tx,email: string,id: string,input: BookingInput,now 
   audit(tx,{id:c.ownerOrgId,role:'advertiser'},'marketplace.reserved',qid,{total});
   return {booking,quote};
 }
-export const recommendationInput = selection.omit({placementIds:true});
+export const recommendationInput = selection.omit({placementIds:true,packageId:true});
 /** Rank eligible sites by their tax-inclusive quote, keeping a single allocation per screen. */
 export function recommend(tx: Tx, email: string, id: string, input: Omit<BookingInput,'placementIds'>, now=Date.now()) {
   const c = ownedCampaign(tx,email,id);

@@ -156,7 +156,7 @@ export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang
       if (local && !zones.includes(local)) setZoneOptions([local, ...zones]);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [channels]);
   useEffect(() => { headingRef.current?.focus(); }, [step, done]);
 
   const api = useCallback(async (path: string, init: RequestInit & { token?: string } = {}) => {

@@ -24,7 +24,7 @@ export type Connection = { client: Queryable; release(): void };
 export type PgSource = { acquire(): Promise<Connection> };
 
 const tables: Record<CollectionName, string> = {
-  bookings: 'marketplace_bookings', automation: 'marketplace_outbox', ledger: 'marketplace_ledger',observations:'marketplace_observations',
+  bookings: 'marketplace_bookings', automation: 'marketplace_outbox', ledger: 'marketplace_ledger',observations:'marketplace_observations',packages:'marketplace_packages',
   channelConfig: 'channel_config', partners: 'partners', locations: 'locations', screens: 'screens', placements: 'placements',
   rateCards: 'rate_cards', campaigns: 'campaigns', creatives: 'creatives', applications: 'applications', interests: 'interests',
   quotes: 'quotes', invoices: 'invoices', leads: 'leads', suppression: 'suppression', outreach: 'outreach',
@@ -34,7 +34,7 @@ const tables: Record<CollectionName, string> = {
 const writeOrder: CollectionName[] = [
   'channelConfig', 'partners', 'locations', 'screens', 'placements', 'rateCards', 'campaigns', 'creatives', 'applications', 'interests',
   'quotes', 'invoices', 'leads', 'suppression', 'outreach', 'verifications', 'events', 'dataRequests', 'revocations', 'audit',
-  'bookings', 'automation', 'ledger','observations',
+  'bookings', 'automation', 'ledger','observations','packages',
 ];
 const ADVISORY_LOCK = 727001;
 

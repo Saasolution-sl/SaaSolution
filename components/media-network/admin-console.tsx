@@ -73,6 +73,36 @@ export function AdminConsole() {
 }
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Json }>;
+function PackageEditor({call,groups,placements,reload}:{call:Call;groups:Json[];placements:Json[];reload:()=>Promise<void>}) {
+  const [selected,setSelected]=useState(''),[preview,setPreview]=useState(''),[message,setMessage]=useState('');
+  const current=groups.find(group=>group.id===selected);
+  return <section><h3>Location packages</h3>
+    <label>Package <select value={selected} onChange={e=>{setSelected(e.target.value);setPreview('');setMessage('');}}>
+      <option value="">New package</option>{groups.map(g=><option key={g.id} value={g.id}>{g.name.en}</option>)}</select></label>
+    <form key={selected} onChange={()=>setPreview('')} onSubmit={async e=>{
+      e.preventDefault();
+      const f=new FormData(e.currentTarget), id=String(f.get('id'));
+      const definition={version:f.get('version'),name:{en:f.get('en'),es:f.get('es')},enabled:f.has('enabled'),
+        placementIds:f.getAll('placements'),factorBps:Number(f.get('factor'))};
+      const fingerprint=JSON.stringify({id,definition});
+      const simulate=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')!=='save';
+      if(!simulate && preview!==fingerprint) return;
+      const result=await call('v1/packages/'+encodeURIComponent(id),'POST',{expectedVersion:current?.version ?? null,definition,simulate});
+      if(!result.ok){setMessage(String(result.data.error));return;}
+      if(simulate){setPreview(fingerprint);setMessage('Base hourly reference before tax: '+result.data.referenceHourlyMinor+' minor units ('+result.data.currency+').');}
+      else {await reload();setSelected(id);setPreview('');setMessage('Sandbox package version saved.');}
+    }}>
+      <label>Identifier <input name="id" required readOnly={!!current} defaultValue={selected} pattern="[A-Za-z0-9_-]{1,60}"/></label>
+      <label>English name <input name="en" required defaultValue={current?.name.en}/></label>
+      <label>Spanish name <input name="es" required defaultValue={current?.name.es}/></label>
+      <label>New version <input name="version" required/></label>
+      <label>Price multiplier in basis points <input name="factor" type="number" min="1" max="100000" defaultValue={current?.factorBps ?? 10000} required/></label>
+      <fieldset><legend>Included placements</legend>{placements.map(p=><label key={p.id}><input type="checkbox" name="placements" value={p.id}
+        defaultChecked={current?.placementIds.includes(p.id) ?? false}/>{p.name}</label>)}</fieldset>
+      <label><input type="checkbox" name="enabled" defaultChecked={current?.enabled ?? false}/> Offer in sandbox</label>
+      <button className="mn-btn" value="simulate">Simulate package</button> <button className="mn-btn" value="save" disabled={!preview}>Save version</button>
+    </form><p role="status">{message}</p></section>;
+}
 function SandboxGovernance({call}:{call:Call}) {
   const [data,reload]=useLoad(call,'v1/marketplace');
   const [id,setId]=useState(''),[rate,setRate]=useState(''),[version,setVersion]=useState(''),[result,setResult]=useState(''),[sim,setSim]=useState(false);
@@ -92,6 +122,7 @@ function SandboxGovernance({call}:{call:Call}) {
     {placement?.tariff && <fieldset><legend>{placement.tariff.version}</legend><label>New version <input value={version} onChange={e=>{setVersion(e.target.value);setSim(false);}}/></label>
     <label>Hourly rate in minor units <input type="number" min="1" value={rate} onChange={e=>{setRate(e.target.value);setSim(false);}}/></label>
     <button className="mn-btn" onClick={()=>save(true)}>Simulate</button> <button className="mn-btn" disabled={!sim} onClick={()=>save(false)}>Activate sandbox version</button></fieldset>}
+    <PackageEditor call={call} placements={list} groups={data.packages} reload={reload}/>
     <p role="status">{result}</p><h3>Operational exceptions</h3><ul>{[...data.exceptions,...data.deadLetters].map((e:Json)=><li key={e.id}>{e.id} · {e.status ?? e.topic}</li>)}</ul>
     <h3>MediaInsights</h3>{data.observations.length===0?<p>No audience measurements have been supplied.</p>:<table className="mn-table"><thead><tr><th>Placement</th><th>Metric</th><th>Value</th><th>Source</th></tr></thead><tbody>{data.observations.map((o:Json)=><tr key={o.placementId+o.reference}><td>{o.placementId}</td><td>{o.metric} · {o.classification}</td><td>{o.value}</td><td>{o.source}</td></tr>)}</tbody></table>}
   </section>;

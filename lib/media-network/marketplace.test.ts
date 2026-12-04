@@ -13,7 +13,8 @@ import {applyInventoryBatch} from './inventory-batch.ts';
 import {channelDefinition,channelDirectory} from './inventory.ts';
 import {channelByKey} from './catalog.ts';
 import {channelIdSchema} from './schemas.ts';
-import {observationSchema,observe} from './marketplace-admin.ts';
+import {readBytes} from './http.ts';
+import {configurePackage,observationSchema,observe} from './marketplace-admin.ts';
 import {demoImageHash,seedMarketplaceDemo} from './marketplace-demo.ts';
 import {buildManifest,sweep} from './scheduling.ts';
 import {marketplaceView} from './marketplace-report.ts';
@@ -66,6 +67,13 @@ test('batch inventory rolls back, resolves parent aliases, persists custom chann
   });
   assert.equal(await read(tx=>channelDirectory(tx).filter(x=>x.key===key).length),1);
   assert.equal(await read(tx=>channelDefinition(tx,key)?.name.es),'Tránsito');
+});
+test('payment body reader keeps signed bytes intact and enforces the limit without a content length',async()=>{
+  const request = (value:string)=>new Request('http://localhost/staging-test',{method:'POST',body:value});
+  const body=await readBytes(request('{"value":"é"}'),14);
+  assert.ok(body.ok);assert.equal(body.bytes.toString('utf8'),'{"value":"é"}');
+  const over=await readBytes(request('€€€'),8);
+  assert.ok(!over.ok);assert.equal(over.response.status,413);
 });
 test('audience observations preserve the original source and reject conflicting retries',async()=>{
   const input=observationSchema.parse({reference:'fixture-week',source:'DEMO operator',methodology:'Manual synthetic count',
@@ -151,6 +159,24 @@ test('budget suggestions use tax-inclusive quotes and seasonal prices apply at h
     assert.equal(booking.lines[0].slots[5].period,period.label);
     assert.equal(booking.lines[0].slots[6].period,undefined);
     tx.put('placements',p);
+  });
+});
+test('package membership, discount floor and original quote survive version changes',async()=>{
+  await transaction(tx=>{
+    const c=campaign(tx);
+    const group=tx.get('packages','pkg_demo_city')!;
+    const actor={id:'package-admin',role:'system'} as const;
+    const def={...group.definition,version:'demo-package-2',factorBps:5000};
+    configurePackage(tx,actor,group.id,{definition:def,expectedVersion:group.definition.version});
+    const choice={...options(def.placementIds),packageId:group.id};
+    assert.throws(()=>reserve(tx,email,c.id,{...choice,placementIds:[mall]},now),/package_unavailable/);
+    const original=reserve(tx,email,c.id,choice,now);
+    assert.deepEqual(original.booking.lines.map(line=>line.subtotal),[25,75]);
+    configurePackage(tx,actor,group.id,{definition:{...def,version:'demo-package-3',factorBps:100},expectedVersion:def.version});
+    assert.equal(tx.get('bookings',original.booking.id)?.lines[0].package?.version,def.version);
+    assert.equal(tx.get('quotes',original.quote.id)?.totalCents,100);
+    const next=reserve(tx,email,c.id,choice,now);
+    assert.deepEqual(next.booking.lines.map(line=>line.subtotal),[25,25]);
   });
 });
 test('two concurrent checkouts contend for one exclusive slot and expired holds release it',async()=>{

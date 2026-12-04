@@ -24,7 +24,7 @@ import {
 import { fail, json, readJson } from '@/lib/media-network/http';
 
 export const runtime = 'nodejs';
-import {configureTariff,observationSchema,observe,tariffChange} from '@/lib/media-network/marketplace-admin';
+import {configurePackage,configureTariff,observationSchema,observe,packageChange,tariffChange} from '@/lib/media-network/marketplace-admin';
 import {BookingError,marketplaceEnabled} from '@/lib/media-network/marketplace';
 
 /**
@@ -97,10 +97,16 @@ const routes: RouteDef[] = [
     if(!staff(c.principal) || !marketplaceEnabled()) return fail('forbidden',403);
     return json(await read(tx=>({
       placements:tx.list('placements',p=>!!p.demo).map(p=>({id:p.id,name:p.name,tariff:p.marketplaceTariff})),
+      packages:tx.list('packages').map(group=>({id:group.id,...group.definition})),
       exceptions:tx.list('bookings',b=>['exception','disputed'].includes(b.status)).map(b=>({id:b.id,status:b.status})),
       deadLetters:tx.list('automation',e=>e.state==='dead').map(e=>({id:e.id,topic:e.topic})),
       observations:tx.list('observations').map(o=>({placementId:o.placementId,...o.measurement}))
     })));
+  }},
+  {method:'POST',path:'v1/packages/:id',permission:'pricing:write',handler:async c=>{
+    if(!staff(c.principal)) return fail('forbidden',403);
+    const body=await bodyOf(c,packageChange);if(!body.ok) return body.response;
+    return json(await transaction(tx=>configurePackage(tx,actorOf(c.principal),c.params[0],body.data)));
   }},
   {method:'POST',path:'v1/placements/:id/tariff',permission:'pricing:write',handler:async c=>{
     if(!staff(c.principal)) return fail('forbidden',403);

@@ -14,7 +14,11 @@ export type Slot = {
   at: number; offset: number; reserved: number; factorBps: number; peakBps: number; hourlyMinor: number;
   period?: string; periodBps?: number;
 };
+export type PackageDefinition = {
+  name: {en:string;es:string}; version:string; enabled:boolean; placementIds:string[]; factorBps:number;
+};
 export type BookingLine = {
+  package?: {id:string;version:string;name:PackageDefinition['name'];factorBps:number};
   placementId: string; name: string; screenId: string; partnerId: string; timeZone: string;
   version: string; terms: string; policy: string; taxLabel: string; taxBps: number; partnerBps: number;
   width: number; height: number; slots: Slot[]; subtotal: number; tax: number;
@@ -43,6 +47,6 @@ export type LedgerEntry = {
   id: string; tenantId: string; createdAt: string; updatedAt: string; partnerId: string;
   quoteId: string; placementId: string; currency: string; amount: number; kind: 'pending' | 'earned' | 'adjustment';
 };
-export type BookingInput = { placementIds: string[]; seconds: number; everyMinutes: number; exclusive: boolean };
+export type BookingInput = { placementIds: string[]; seconds: number; everyMinutes: number; exclusive: boolean; packageId?:string };
 export type LockedOffer = { booking: Booking; quote: Quote; campaign: Campaign };
 

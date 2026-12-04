@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import Image from 'next/image';
 import type {marketplaceView} from '@/lib/media-network/marketplace-report';
 import type {Lang} from '@/lib/media-network/routes';
 type View=NonNullable<ReturnType<typeof marketplaceView>>;
@@ -30,6 +31,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
  const es=lang==='es', t=(en:string,sp:string)=>es?sp:en;
  const [ids,setIds]=useState<string[]>([]),[seconds,setSeconds]=useState(15),[frequency,setFrequency]=useState(5);
  const [exclusive,setExclusive]=useState(false),[accepted,setAccepted]=useState<string[]>([]);
+ const [packageId,setPackageId]=useState<string>();
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const root='/api/media-network/portal/campaigns/'+campaignId+'/v1/';
  const [estimate,setEstimate]=useState<{total:number;currency:string}|null>(null);
@@ -39,12 +41,12 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
      if(!ids.length) {setEstimate(null);return;}
      try {
        const response=await fetch(root+'estimate',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},
-         body:JSON.stringify({placementIds:ids,seconds,everyMinutes:frequency,exclusive})});
+         body:JSON.stringify({placementIds:ids,seconds,everyMinutes:frequency,exclusive,packageId})});
        const data=await response.json();if(!controller.signal.aborted) setEstimate(response.ok?data:null);
      } catch {if(!controller.signal.aborted) setEstimate(null);}
    },250);
    return ()=>{clearTimeout(timer);controller.abort();};
- },[root,ids,seconds,frequency,exclusive]);
+ },[root,ids,seconds,frequency,exclusive,packageId]);
  const offer=market.offer;
  const money=(n:number,currency:string)=>Intl.NumberFormat(es?'es-ES':'en-GB',{style:'currency',currency}).format(n/100);
  const date=(v:string,tz:string)=>new Intl.DateTimeFormat(es?'es-ES':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:tz}).format(new Date(v));
@@ -54,7 +56,7 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
      const res=await fetch(root+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
      const result=await res.json();
      if(!res.ok) {const copy=errors[result.error];setError(copy?copy[es?1:0]:t('Booking could not proceed','No se pudo continuar')+' ('+result.error+')');return;}
-     if(action==='recommendations') {setIds(result.placementIds);setEstimate(result);return;}
+     if(action==='recommendations') {setPackageId(undefined);setIds(result.placementIds);setEstimate(result);return;}
      if(action==='checkout') {window.location.assign(result.url);return;}
      setAccepted([]);await reload();
    } catch {setError(t('Connection interrupted. Try again.','Conexión interrumpida. Inténtelo de nuevo.'));}
@@ -64,24 +66,30 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
    <h3>{t('Book demonstration inventory','Reservar inventario de demostración')}</h3>
    {(!offer || ['held','expired','failed'].includes(offer.status)) && <fieldset disabled={busy}>
      <legend>{t('Select placements','Seleccione los espacios')}</legend>
+     {market.packages.length>0 && <label>{t('Location package','Paquete de espacios')} <select value={packageId ?? ''} onChange={event=>{
+       const group=market.packages.find(p=>p.id===event.target.value);
+       setPackageId(group?.id);setIds(group?.placementIds ?? []);
+     }}><option value="">{t('Individual placements','Espacios individuales')}</option>
+       {market.packages.map(group=><option key={group.id} value={group.id}>{group.name[lang]}</option>)}</select></label>}
      {market.eligible.map(p=><label key={p.id} style={{display:'block'}}><input type="checkbox" checked={ids.includes(p.id)}
-       onChange={e=>setIds(e.target.checked?[...ids,p.id]:ids.filter(x=>x!==p.id))}/> {p.name} · {p.timeZone} · {money(p.hourlyMinor,p.currency)}/{t('hour','hora')}</label>)}
+       onChange={e=>{setPackageId(undefined);setIds(e.target.checked?[...ids,p.id]:ids.filter(x=>x!==p.id));}}/> {p.name} · {p.timeZone} · {money(p.hourlyMinor,p.currency)}/{t('hour','hora')}</label>)}
      <label>{t('Seconds per play','Segundos por reproducción')} <input type="number" min={5} max={30} value={seconds} onChange={e=>setSeconds(Number(e.target.value))}/></label>
      <label> {t('Repeat every','Repetir cada')} <select value={frequency} onChange={e=>setFrequency(Number(e.target.value))}>
        {[5,10,15].map(n=><option key={n} value={n}>{n} min</option>)}</select></label>
      <label style={{display:'block'}}><input type="checkbox" checked={exclusive} onChange={e=>setExclusive(e.target.checked)}/> {t('Exclusive placement','Espacio exclusivo')}</label>
      <button type="button" className="mn-btn" onClick={()=>post('recommendations',{seconds,everyMinutes:frequency,exclusive})}>{t('Suggest locations within my budget','Sugerir espacios para mi presupuesto')}</button>
      <p aria-live="polite">{estimate && t('Estimated total','Total estimado')+' · '+money(estimate.total,estimate.currency)}</p>
-     <button className="mn-btn" disabled={!ids.length} onClick={()=>post('quote',{placementIds:ids,seconds,everyMinutes:frequency,exclusive})}>{t('Reserve and review price','Reservar y revisar el precio')}</button>
+     <button className="mn-btn" disabled={!ids.length} onClick={()=>post('quote',{placementIds:ids,seconds,everyMinutes:frequency,exclusive,packageId})}>{t('Reserve and review price','Reservar y revisar el precio')}</button>
    </fieldset>}
    {offer && <div>
+     {offer.package && <p>{offer.package.name[lang]} · {offer.package.version}</p>}
      <p><strong>{money(offer.total,offer.currency)}</strong> · {offer.status} · {offer.seconds}s / {offer.everyMinutes} min</p>
      {offer.lines.map(l=><details key={l.id} open><summary>{l.name} · {l.plays} {t('booked plays','reproducciones reservadas')}</summary>
        <p>{date(offer.start!,l.timeZone)} – {date(offer.end!,l.timeZone)} ({l.timeZone})</p>
        <p>{money(l.subtotal,offer.currency)} + {money(l.tax,offer.currency)} ({l.taxLabel})</p>
        <p>{t('Exact display preview','Vista previa exacta')} · {l.width} × {l.height}</p>
-       {offer.media.map(m=>{const cr=creatives.find(v=>v.id===m.id);return cr && <img key={m.id} src={cr.url} alt={cr.filename}
-         style={{background:'black',width:'100%',maxWidth:480,aspectRatio:l.width+'/'+l.height,objectFit:'contain'}}/>;})}
+       {offer.media.map(m=>{const cr=creatives.find(v=>v.id===m.id);return cr && <Image key={m.id} src={cr.url} alt={cr.filename} unoptimized width={l.width} height={l.height}
+         style={{background:'black',width:'100%',height:'auto',maxWidth:480,aspectRatio:l.width+'/'+l.height,objectFit:'contain'}}/>;})}
        <p>{t('Policy','Política')} {l.policy} · {t('Terms','Condiciones')} {l.terms}</p>
        {l.cacheReceipts.length>0 && <p>{t('Device confirmed cached media','El dispositivo confirmó la descarga')} · {date(l.cacheReceipts[0].at,l.timeZone)}</p>}
        <p>{t('Verified plays','Reproducciones verificadas')} {l.verified} · {t('Missed','Omitidas')} {l.missed}</p>

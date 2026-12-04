@@ -64,7 +64,7 @@ try {
   assert.equal(checkoutUrl.hostname,'checkout.stripe.com');assert.ok(checkoutUrl.pathname.includes('cs_test_'));
   console.log('PASS real Stripe sandbox Checkout Session created');
   await mkdir(dir,{recursive:true});
-  await writeFile(join(dir,'last-acceptance.json'),JSON.stringify({id,start,end}),{mode:0o600});
+  await writeFile(join(dir,'current-attempt.json'),JSON.stringify({campaign:id,start,end}),{mode:0o600});
   let form=page.mainFrame();
   for(let i=0;i<60;i++) {
     for(const frame of page.frames()) {

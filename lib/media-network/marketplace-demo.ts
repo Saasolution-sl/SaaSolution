@@ -37,6 +37,10 @@ export function seedMarketplaceDemo(tx:Tx) {
       maxConcurrentCampaigns:10,loopSeconds:300,measurement:{proofOfPlay:true,impressions:false,clicks:false},marketplaceTariff:tariff});
     devices.push({screenId,placementId:id,...issueDeviceCredentials(tx,actor,screen)});
   }
+  if(!tx.get('packages','pkg_demo_city')) tx.put('packages',{...base(tenant,'pkg_demo_city'),definition:{
+    name:{en:'[DEMO] City Reach',es:'[DEMO] Alcance urbano'},version:'demo-package-1',enabled:true,
+    placementIds:['plc_demo_residential','plc_demo_centre'],factorBps:10000
+  }});
   return devices;
 }
 

@@ -100,6 +100,7 @@ export type AuditEntry = Base & { seq: number; at: string; actor: string; role: 
 export type Revocation = Base & { campaignId: string; reason: string; at: string };
 
 export type Collections = {
+  packages: Base & {definition:import('./marketplace-types.ts').PackageDefinition};
   observations: Base & {placementId:string;measurement:import('zod').infer<typeof import('./marketplace-admin.ts').observationSchema>};
   bookings: Booking; automation: AutomationEvent; ledger: LedgerEntry;
   channelConfig: ChannelConfig; partners: PartnerOrg; locations: Location; screens: Screen; placements: Placement;

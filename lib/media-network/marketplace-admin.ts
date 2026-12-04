@@ -1,8 +1,9 @@
 import {z} from 'zod';
 import {audit,type Actor} from './audit.ts';
-import {marketplaceEnabled,requireBooking,validateTariff,roundRatio} from './marketplace.ts';
+import {hourlyPrice,marketplaceEnabled,requireBooking,validateTariff} from './marketplace.ts';
 import type {Tx} from './store.ts';
 import {base} from './store.ts';
+import {NETWORK_TENANT} from './types.ts';
 import {sha256} from './security.ts';
 
 const bps=z.number().int().min(0).max(10000), text=z.string().trim().min(1).max(120);
@@ -22,14 +23,40 @@ export function configureTariff(tx:Tx,actor:Actor,id:string,input:z.infer<typeof
  const p=tx.get('placements',id);
  requireBooking(p?.demo,'demo_required');const t=input.tariff;validateTariff(t);
  requireBooking((p.marketplaceTariff?.version ?? null)===input.expectedVersion && t.version!==input.expectedVersion,'version_conflict');
- const example=t.demand.map(d=>({fromBps:d.fromBps,peakHourlyMinor:Math.min(t.ceilingMinor,Math.max(t.floorMinor,
-   roundRatio(BigInt(t.hourlyMinor)*BigInt(t.peakBps)*BigInt(t.dynamic?d.factorBps:10000),100000000n)))}));
+ const thresholds = t.demand.some(d=>d.fromBps===0) ? t.demand : [{fromBps:0,factorBps:10000},...t.demand];
+ const example=thresholds.map(d=>({fromBps:d.fromBps,peakHourlyMinor:hourlyPrice(t,t.dynamic?d.factorBps:10000,t.peakBps)}));
  if(!input.simulate) {
    requireBooking(!tx.list('audit',a=>a.target===id && a.action==='marketplace.tariff_changed' && a.detail?.version===t.version).length,'version_reused');
    tx.put('placements',{...p,marketplaceTariff:t});
    audit(tx,actor,'marketplace.tariff_changed',id,{version:t.version,previous:input.expectedVersion,tariff:t});
  }
  return {id,version:t.version,simulated:input.simulate,example};
+}
+export const packageChange = z.strictObject({
+ expectedVersion:text.nullable(), simulate:z.boolean().optional(), definition:z.strictObject({
+  version:text, name:z.strictObject({en:text,es:text}),enabled:z.boolean(),
+  placementIds:z.array(z.string().regex(/^[\w-]{1,60}$/)).min(2).max(12).refine(ids=>new Set(ids).size===ids.length),
+  factorBps:z.number().int().min(1).max(100000)
+ })
+});
+export function configurePackage(tx:Tx,actor:Actor,id:string,input:z.infer<typeof packageChange>) {
+ requireBooking(marketplaceEnabled() && /^[\w-]{1,60}$/.test(id),'package_unavailable');
+ const current = tx.get('packages',id);
+ const definition = input.definition;
+ requireBooking((current?.definition.version ?? null)===input.expectedVersion && definition.version!==input.expectedVersion,'version_conflict');
+ requireBooking(!tx.list('audit',entry=>entry.action==='marketplace.package_changed' && entry.target===id
+    && entry.detail?.version===definition.version).length,'version_reused');
+ const placements=definition.placementIds.map(pid=>tx.get('placements',pid));
+ requireBooking(placements.every(p=>p?.demo && p.tenantId===NETWORK_TENANT && p.marketplaceTariff)
+   && new Set(placements.map(p=>p!.screenId)).size===placements.length
+   && new Set(placements.map(p=>p!.marketplaceTariff!.currency)).size===1,'package_placements');
+ if (input.simulate) {
+   return {id,simulated:true,currency:placements[0]!.marketplaceTariff!.currency,
+     referenceHourlyMinor:placements.reduce((sum,p)=>sum+hourlyPrice(p!.marketplaceTariff!,10000,10000,10000,definition.factorBps),0)};
+ }
+ const record=tx.put('packages',{...(current ?? base(NETWORK_TENANT,id)),updatedAt:new Date().toISOString(),definition});
+ audit(tx,actor,'marketplace.package_changed',id,{version:definition.version,definition});
+ return record;
 }
 export const observationSchema=z.strictObject({
  reference:text,source:text,methodology:z.string().trim().min(3).max(400),

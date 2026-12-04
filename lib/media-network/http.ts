@@ -23,13 +23,33 @@ export function guard(request: Request, g: Guard): Response | null {
 
 export const killed = () => (networkKilled() ? fail('unavailable', 503) : null);
 
+export async function readBytes(request:Request,maxBytes:number):Promise<{ok:true; bytes:Buffer}|{ok:false;response:Response}> {
+  if (Number(request.headers.get('content-length')) > maxBytes) return {ok:false,response:fail('tooLarge',413)};
+  const reader=request.body?.getReader();
+  if (!reader) return {ok:true,bytes:Buffer.alloc(0)};
+  const chunks:Uint8Array[]=[];
+  let length=0;
+  try {
+    for (;;) {
+      const {done,value}=await reader.read();
+      if (done) return {ok:true,bytes:Buffer.concat(chunks,length)};
+      length+=value.byteLength;
+      if (length>maxBytes) {
+        await reader.cancel();
+        return {ok:false,response:fail('tooLarge',413)};
+      }
+      chunks.push(value);
+    }
+  } catch {return {ok:false,response:fail('unreadable',400)};}
+  finally {reader.releaseLock();}
+}
+
 export async function readJson<T>(request: Request, schema?: ZodType<T>, maxBytes = 64 * 1024): Promise<{ ok: true; data: T } | { ok: false; response: Response }> {
-  if (Number(request.headers.get('content-length') || '0') > maxBytes) return { ok: false, response: fail('tooLarge', 413) };
+  const body=await readBytes(request,maxBytes);
+  if (!body.ok) return body;
   let raw: unknown;
   try {
-    const text = await request.text();
-    if (new TextEncoder().encode(text).byteLength > maxBytes) return { ok: false, response: fail('tooLarge', 413) };
-    raw = JSON.parse(text);
+    raw=JSON.parse(body.bytes.toString('utf8'));
   } catch { return { ok: false, response: fail('unreadable', 400) }; }
   if (!schema) return { ok: true, data: raw as T };
   const parsed = schema.safeParse(raw);

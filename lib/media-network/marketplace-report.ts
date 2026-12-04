@@ -12,11 +12,14 @@ export function marketplaceView(tx:Tx,c:Campaign,now=Date.now()) {
   const end = snapshot?.end ?? c.endUtc;
   const proof=tx.list('events',e=>e.campaignId===c.id && e.kind==='verified_playback' && !!e.bookingSlot);
   const receipts=b ? tx.list('audit',entry=>entry.action==='device.media_cached' && entry.target===b.id) : [];
-  return {eligible,offer:b && q ? {
+  const ids=new Set(eligible.map(p=>p.id));
+  const packages=tx.list('packages',p=>p.tenantId===c.tenantId && p.definition.enabled && p.definition.placementIds.every(id=>ids.has(id)))
+    .map(p=>({id:p.id,name:p.definition.name,placementIds:p.definition.placementIds}));
+  return {eligible,packages,offer:b && q ? {
     id:q.id,status:(['pending','held'].includes(b.status) && Date.parse(b.expiresAt)<=now)?'expired':b.status,
     currency:snapshot?.currency ?? q.currency,total:snapshot?.totalMinor ?? q.totalCents,
     expires:b.expiresAt,seconds:b.seconds,everyMinutes:b.everyMinutes,exclusive:b.exclusive,
-    media:b.media,start,end,approvedAt:b.approval?.at,
+    media:b.media,start,end,approvedAt:b.approval?.at,package:b.lines[0]?.package,
     approval:b.approval ? {confirmed:b.approval.confirmations,fingerprint:b.fingerprint,renderer:snapshot?.previewRenderer} : undefined,
     lines:b.lines.map(l=>{
       const plays=l.slots.filter(s=>(s.at-Date.parse(start!))%(b.everyMinutes*60000)===0);
