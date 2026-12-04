@@ -105,14 +105,26 @@ function useLoad(call: Call, path: string) {
 
 function Channels({ call }: { call: Call }) {
   const [data, reload] = useLoad(call, 'channels');
+  const [message,setMessage]=useState('');
   if (!data) return <p>Loading…</p>;
   return (
-    <table className="mn-table"><caption>Channel availability — changes apply to the public website immediately, without a deployment.</caption>
+    <><form className="mn-card" onSubmit={async e=>{
+      e.preventDefault();const form=e.currentTarget,d=new FormData(form);
+      const r=await call('v1/channels','POST',{key:'custom-'+d.get('slug'),name:{en:d.get('en'),es:d.get('es')},template:d.get('template'),
+        sizes:[[Number(d.get('width')),Number(d.get('height'))]]});
+      setMessage(r.ok?'Channel created with planned availability.':String(r.data.error));
+      if(r.ok){form.reset();await reload();}
+    }}><h3>Add a channel type</h3><label>Identifier <input name="slug" required pattern="[a-z0-9][a-z0-9-]{0,40}"/></label>
+    <label>English name <input name="en" required/></label> <label>Spanish name <input name="es" required/></label>
+    <label>Delivery template <select name="template">{data.channels.filter((c:Json)=>!c.key.startsWith('custom-')).map((c:Json)=><option key={c.key} value={c.key}>{c.name}</option>)}</select></label>
+    <label>Width (px) <input name="width" type="number" min="1" max="8192" required/></label> <label>Height (px) <input name="height" type="number" min="1" max="8192" required/></label>
+    <button className="mn-btn">Create channel</button><p role="status">{message}</p></form>
+    <table className="mn-table"><caption>Channel availability</caption>
       <thead><tr><th>Channel</th><th>Phase</th><th>Status</th></tr></thead>
       <tbody>{data.channels.map((c: Json) => (
         <tr key={c.key}><th scope="row">{c.name}</th><td>{c.phase}</td>
           <td><select aria-label={`Status of ${c.name}`} value={c.status} onChange={async (e) => { await call(`channels/${c.key}`, 'PUT', { status: e.target.value }); void reload(); }}>
-            {availabilityStatuses.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}</select></td></tr>))}</tbody></table>
+            {availabilityStatuses.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}</select></td></tr>))}</tbody></table></>
   );
 }
 

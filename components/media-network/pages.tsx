@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { channelByKey, channels, industryLabels, type ChannelDef } from '@/lib/media-network/catalog';
+import { channelByKey, channels, industryLabels } from '@/lib/media-network/catalog';
 import { brand, c, t } from '@/lib/media-network/content';
-import { allChannelStatuses } from '@/lib/media-network/inventory';
+import { allChannelStatuses,channelDirectory } from '@/lib/media-network/inventory';
 import { mnPath, type Lang } from '@/lib/media-network/routes';
 import { read } from '@/lib/media-network/store';
 import { channelAction, partnerIndustries, statusLabels, type AvailabilityStatus, type ChannelKey } from '@/lib/media-network/types';
@@ -17,7 +17,7 @@ export function StatusBadge({ status, lang }: { status: AvailabilityStatus; lang
   return <span className={`mn-badge mn-badge-${status}`}><span aria-hidden="true" className="mn-dot" />{t(statusLabels[status], lang)}</span>;
 }
 
-function ChannelCard({ ch, status, lang }: { ch: ChannelDef; status: AvailabilityStatus; lang: Lang }) {
+function ChannelCard({ ch, status, lang }: { ch: (typeof channels)[number]; status: AvailabilityStatus; lang: Lang }) {
   return (
     <li className="mn-card">
       <div className="mn-card-top"><span className="mn-phase">{t(c.channel.phase, lang)} {ch.phase}</span><StatusBadge status={status} lang={lang} /></div>
@@ -84,14 +84,14 @@ export async function Landing({ lang }: { lang: Lang }) {
 }
 
 export async function Advertise({ lang }: { lang: Lang }) {
-  const statuses = await getStatuses();
+  const {statuses,choices}=await read(tx=>({statuses:allChannelStatuses(tx),choices:channelDirectory(tx)}));
   return (
     <>
       <section className="mn-hero mn-hero-compact">
         <h1>{t(c.advertise.h1, lang)}</h1>
         <p className="mn-lead">{t(c.advertise.lead, lang)}</p>
       </section>
-      <CampaignWizard lang={lang} statuses={statuses} />
+      <CampaignWizard lang={lang} statuses={statuses} choices={choices}/>
     </>
   );
 }

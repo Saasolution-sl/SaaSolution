@@ -27,7 +27,7 @@ export function channelAction(status: AvailabilityStatus): 'campaign' | 'quotati
 }
 
 export const channelKeys = ['websites', 'bus-stops', 'media-columns', 'led-boards', 'hotel-tv', 'shopping-malls', 'restaurants', 'terminals'] as const;
-export type ChannelKey = (typeof channelKeys)[number];
+export type ChannelKey = (typeof channelKeys)[number] | `custom-${string}`;
 
 export const industryKeys = ['hotel', 'restaurant', 'shopping-mall', 'transport', 'website', 'municipality', 'property-owner', 'agency', 'local-advertiser'] as const;
 export type IndustryKey = (typeof industryKeys)[number];

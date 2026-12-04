@@ -1,8 +1,7 @@
-import { channelByKey } from './catalog.ts';
 import { audit, type Actor } from './audit.ts';
 import { classifySubmission } from './commercial.ts';
 import { type CreativeMeta, validateAgainstSpec, safeDisplayName } from './creatives.ts';
-import { categoryBlocked, channelStatus, networkKilled, placementBlockers, sameCountry } from './inventory.ts';
+import { categoryBlocked, channelDefinition, channelStatus, networkKilled, placementBlockers, sameCountry } from './inventory.ts';
 import type { Campaign, CampaignData, Creative, PartnerApplication, Verification } from './records.ts';
 import { campaignSchema, type PartnerInput } from './schemas.ts';
 import { computeWindow } from './scheduling.ts';
@@ -82,7 +81,7 @@ export function saveDraft(tx: Tx, c: Campaign, data: Partial<CampaignData>): Cam
 export function registerCreative(tx: Tx, c: Campaign, file: { filename: string; storageKey: string; sha256: string; meta: CreativeMeta; scan: Creative['scan'] }): Creative {
   const channels = (c.data.channels ?? []) as ChannelKey[];
   const issues = channels.flatMap((ch) => {
-    const spec = channelByKey(ch)?.spec;
+    const spec = channelDefinition(tx,ch)?.spec;
     return spec ? validateAgainstSpec(file.meta, spec).map((i) => `${ch}: ${i}`) : [];
   });
   const creative: Creative = {

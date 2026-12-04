@@ -2,12 +2,12 @@ import { adCategories } from './catalog.ts';
 import { marketplaceView } from './marketplace-report.ts';
 import { audit, type Actor } from './audit.ts';
 import { partnerStatement } from './commercial.ts';
-import { buildTree, capacityIssues, pruneTreeToPartner } from './inventory.ts';
+import { buildTree, capacityIssues,channelDefinition, pruneTreeToPartner } from './inventory.ts';
 import type { Campaign, Creative, Placement, Quote } from './records.ts';
 import { registerCreative } from './service.ts';
 import { hmac, safeEqual, sha256, signToken } from './security.ts';
 import { base, nowIso, type Tx } from './store.ts';
-import { channelByKey } from './catalog.ts';
+
 import type { ChannelKey } from './types.ts';
 
 /**
@@ -102,7 +102,7 @@ function campaignView(tx: Tx, c: Campaign, withDetail: boolean) {
         id: cr.id, filename: cr.filename, mime: cr.mime, bytes: cr.bytes, width: cr.width, height: cr.height, issues: cr.issues, scan: cr.scan, review: cr.review,
         url: `/api/media-network/media/${cr.id}?sig=${encodeURIComponent(signToken('media', cr.id, Date.now() + 10 * 60_000))}`,
       })),
-      channelNames: (c.data.channels ?? []).map((k) => channelByKey(k as ChannelKey)?.name.en ?? k),
+      channelNames: (c.data.channels ?? []).map((k) => channelDefinition(tx,k as ChannelKey)?.name.en ?? k),
     } : {}),
   };
 }
@@ -226,7 +226,7 @@ export function partnerOverview(tx: Tx, email: string, partnerId: string, now = 
     }),
     devices: screens.map((s) => ({ id: s.id, name: s.name, status: s.status, lastSeenAt: s.lastSeenAt ?? null, online: Boolean(s.lastSeenAt && now - Date.parse(s.lastSeenAt) < STALE_MS) })),
     // Statement lines carry no advertiser or campaign identity.
-    statement: { period: statement.period, lines: statement.lines.map(({ placementId, invoiceCents, currency, partnerSharePct, partnerCents }) => ({ placementId, invoiceCents, currency, partnerSharePct, partnerCents })), partnerTotalCents: statement.partnerTotalCents, measurement: statement.measurement, note: statement.note },
+    statement: { period: statement.period, byCurrency: statement.byCurrency, lines: statement.lines.map(({ placementId, invoiceCents, currency, partnerSharePct, partnerCents }) => ({ placementId, invoiceCents, currency, partnerSharePct, partnerCents })), partnerTotalCents: statement.partnerTotalCents, measurement: statement.measurement, note: statement.note },
   };
 }
 

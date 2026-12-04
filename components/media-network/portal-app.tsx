@@ -321,7 +321,7 @@ function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: st
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
   if (!o) return <p className="mn-hint">…</p>;
   const s = o.statement as Json;
-  const cur = String((s.lines as Json[])[0]?.currency ?? 'EUR');
+  const balances = s.byCurrency as Json[];
   return (
     <div>
       <h2>{tl(T.overview)}</h2>
@@ -331,10 +331,11 @@ function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: st
       <h2>{tl(T.devices)}</h2>
       <ul>{(o.devices as Json[]).map((d) => <li key={d.id}>{d.name} — <span className={`mn-badge mn-badge-${d.online ? 'available' : 'temporarily_unavailable'}`}><span className="mn-dot" aria-hidden="true" />{d.online ? tl(T.online) : tl(T.offline)}</span> <span className="mn-hint">{tl(T.lastSeen)}: {d.lastSeenAt ? when(d.lastSeenAt, 'UTC', lang) + ' UTC' : tl(T.never_)}</span></li>)}</ul>
       <h2>{tl(T.statement)}</h2>
+      {balances.filter(b => b.pendingMinor !== 0).map(b => <p key={b.currency}>{lang === 'es' ? 'Pendiente de verificar la entrega' : 'Pending delivery verification'} · {money(b.pendingMinor, b.currency, lang)}</p>)}
       {(s.lines as Json[]).length === 0 ? <p>{tl(T.noLines)}</p> : (
         <table className="mn-table"><thead><tr><th>{tl(T.basis)}</th><th>{tl(T.share)}</th><th>{tl(T.yourTotal)}</th></tr></thead>
           <tbody>{(s.lines as Json[]).map((l, i) => <tr key={i}><td>{money(l.invoiceCents, l.currency, lang)}</td><td>{l.partnerSharePct}%</td><td>{money(l.partnerCents, l.currency, lang)}</td></tr>)}</tbody>
-          <tfoot><tr><th colSpan={2} scope="row">{tl(T.yourTotal)}</th><td><strong>{money(s.partnerTotalCents, cur, lang)}</strong></td></tr></tfoot></table>
+          <tfoot>{balances.map(b => <tr key={b.currency}><th colSpan={2} scope="row">{tl(T.yourTotal)} ({b.currency})</th><td><strong>{money(b.periodEarnedMinor, b.currency, lang)}</strong></td></tr>)}</tfoot></table>
       )}
       <dl className="mn-dl">
         <div><dt>{tl(T.estimated)}</dt><dd>{s.measurement.estimatedAudience}</dd></div>

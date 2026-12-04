@@ -12,6 +12,7 @@ const localDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'datet
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time');
 const hourWindow = z.object({ start: hhmm, end: hhmm, days: z.array(z.number().int().min(0).max(6)).max(7).optional() });
 const phone = z.string().trim().min(6, 'phone').max(30, 'phone').regex(/^[+\d][\d\s().-]*$/, 'phone');
+export const channelIdSchema=z.union([z.enum(channelKeys),z.templateLiteral(['custom-',z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/)])]);
 
 export const campaignSchema = z.object({
   company: z.object({
@@ -25,7 +26,7 @@ export const campaignSchema = z.object({
   category: z.enum(adCategories, { error: 'required' }),
   campaignName: text(120, 2),
   objective: text(600, 5),
-  channels: z.array(z.enum(channelKeys)).min(1, 'channels').max(channelKeys.length),
+  channels: z.array(channelIdSchema).min(1, 'channels').max(32),
   country: text(80, 2),
   city: text(80, 2),
   preferredLocations: optionalText(500),

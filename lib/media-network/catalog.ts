@@ -37,7 +37,7 @@ export type ChannelDef = {
 
 const MB = 1024 * 1024;
 
-export const channels: ChannelDef[] = [
+export const channels: (ChannelDef & {key:(typeof import('./types.ts').channelKeys)[number]})[] = [
   {
     key: 'websites', phase: 1, defaultStatus: 'coming_soon', adapter: 'website-tag', partnerIndustry: 'website',
     name: { en: 'Participating websites', es: 'Sitios web participantes' },

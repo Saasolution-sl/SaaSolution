@@ -10,14 +10,25 @@ import { channelAction, NETWORK_TENANT, type AvailabilityStatus, type ChannelKey
 /** Environment kill switch: forces every channel to "disabled" and refuses new submissions. */
 export const networkKilled = () => process.env.MEDIA_NETWORK_KILL_SWITCH === '1';
 
+export function channelDefinition(tx:Tx,key:ChannelKey) {
+  const builtIn=channelByKey(key);
+  if(builtIn) return builtIn;
+  const custom=tx.list('channelConfig',c=>c.channelKey===key)[0]?.definition;
+  const template=custom && channelByKey(custom.template);
+  return template && custom ? {...template,key,name:custom.name,spec:custom.spec,defaultStatus:'planned' as const}:undefined;
+}
+export function channelDirectory(tx:Tx) {
+  return [...channels,...tx.list('channelConfig',c=>!!c.definition).flatMap(c=>channelDefinition(tx,c.channelKey) ?? [])];
+}
+
 export function channelStatus(tx: Tx, key: ChannelKey): AvailabilityStatus {
   if (networkKilled()) return 'disabled';
   const configured = tx.list('channelConfig', (c) => c.channelKey === key)[0];
-  return configured?.status ?? channelByKey(key)!.defaultStatus;
+  return configured?.status ?? channelByKey(key)?.defaultStatus ?? 'disabled';
 }
 
 export const allChannelStatuses = (tx: Tx) =>
-  Object.fromEntries(channels.map((c) => [c.key, channelStatus(tx, c.key)])) as Record<ChannelKey, AvailabilityStatus>;
+  Object.fromEntries(channelDirectory(tx).map((c) => [c.key, channelStatus(tx, c.key)])) as Record<ChannelKey, AvailabilityStatus>;
 
 export function setChannelStatus(tx: Tx, actor: Actor, key: ChannelKey, status: AvailabilityStatus, note?: string) {
   const existing = tx.list('channelConfig', (c) => c.channelKey === key)[0];
@@ -25,7 +36,7 @@ export function setChannelStatus(tx: Tx, actor: Actor, key: ChannelKey, status: 
     ? { ...existing, status, note, changedBy: actor.id, updatedAt: nowIso() }
     : { ...base(NETWORK_TENANT, newId('chn')), channelKey: key, status, note, changedBy: actor.id };
   tx.put('channelConfig', record);
-  audit(tx, actor, 'channel.status_changed', key, { from: existing?.status ?? channelByKey(key)!.defaultStatus, to: status });
+  audit(tx, actor, 'channel.status_changed', key, { from: existing?.status ?? channelByKey(key)?.defaultStatus ?? 'planned', to: status });
   return record;
 }
 

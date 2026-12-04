@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { audit } from './audit.ts';
-import { channelByKey, regulatedCategories } from './catalog.ts';
+import { regulatedCategories } from './catalog.ts';
 import { validateAgainstSpec, type Sniffed } from './creatives.ts';
-import { categoryBlocked, placementBlockers, sameCountry } from './inventory.ts';
+import { categoryBlocked,channelDefinition, placementBlockers, sameCountry } from './inventory.ts';
 import { base, type Tx } from './store.ts';
 import { newId, sha256 } from './security.ts';
 import { inHourWindows } from './time.ts';
@@ -85,7 +85,7 @@ function verifyMedia(tx: Tx,c: Campaign, placements: Placement[], allowApproval:
     requireBooking(cr && cr.ownerOrgId === c.ownerOrgId && cr.campaignId === c.id && cr.tenantId === c.tenantId &&
       cr.scan === 'clean' && cr.mime === 'image/png' && cr.review !== 'rejected', 'media_not_validated');
     for (const p of placements) {
-      const spec = p.spec ?? channelByKey(p.channelKey)?.spec;
+      const spec = p.spec ?? channelDefinition(tx,p.channelKey)?.spec;
       const screen = tx.get('screens',p.screenId);
       requireBooking(spec && cr.width === screen?.width && cr.height === screen?.height &&
         !validateAgainstSpec({...cr,mime:cr.mime as Sniffed['mime']},spec).length, 'media_dimensions');
@@ -101,7 +101,7 @@ function evidence(tx: Tx,c: Campaign, ids: string[], now: number, approveMedia: 
   const fingerprint = sha256(canonical({
     owner:c.ownerOrgId, data:c.data, start:c.startUtc,end:c.endUtc, media,
     targets:targets.map(({p,t,s,l})=>({id:p.id,screen:s.id,partner:l.partnerId,width:s.width,height:s.height,
-      zone:p.timeZone,hours:p.hours,blackouts:t.blackoutUtc ?? [],spec:p.spec ?? channelByKey(p.channelKey)?.spec,
+      zone:p.timeZone,hours:p.hours,blackouts:t.blackoutUtc ?? [],spec:p.spec ?? channelDefinition(tx,p.channelKey)?.spec,
       terms:t.termsVersion,policy:t.policyVersion}))
   }));
   return {targets,media,fingerprint};
@@ -216,7 +216,17 @@ export function approve(tx: Tx,email: string,id: string,qid: string,checks: stri
   requireBooking(checks.length===confirmations.length && confirmations.every(k=>checks.includes(k)),'confirmations_required');
   requireBooking(validEvidence(tx,c,b,now),'approval_invalidated');
   if(b.approval) return b;
-  const approval={by:sha256(email.toLowerCase()),at:new Date(now).toISOString(),fingerprint:b.fingerprint,confirmations:[...checks]};
+  const quote = tx.get('quotes', qid);
+  requireBooking(quote && c.startUtc && c.endUtc, 'quote_incomplete');
+  const approval = {
+    by: sha256(email.toLowerCase()), at: new Date(now).toISOString(),
+    fingerprint: b.fingerprint, confirmations: [...checks],
+    snapshot: {
+      version: 1 as const, owner: c.ownerOrgId, campaign: c.id, quote: qid,
+      start: c.startUtc, end: c.endUtc, totalMinor: quote.totalCents, currency: quote.currency,
+      previewRenderer: 'contain-v1'
+    }
+  };
   const next=tx.put('bookings',{...b,status:'pending',approval,sessionCreatedAt:Math.floor(now/1000)});
   tx.put('quotes',{...tx.get('quotes',qid)!,status:'accepted'});
   audit(tx,{id:c.ownerOrgId,role:'advertiser'},'marketplace.preview_approved',qid,{fingerprint:b.fingerprint});

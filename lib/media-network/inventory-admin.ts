@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { adCategories } from './catalog.ts';
 import { audit, type Actor } from './audit.ts';
-import { placementBlockers } from './inventory.ts';
+import { channelDefinition, placementBlockers } from './inventory.ts';
+import {channelIdSchema} from './schemas.ts';
 import type { Location, PartnerOrg, Placement, RateCard, Screen } from './records.ts';
 import { newId } from './security.ts';
 import { base, nowIso, type Tx } from './store.ts';
 import { isValidTimeZone } from './time.ts';
-import { adapterKinds, availabilityStatuses, channelKeys, commercialModels, NETWORK_TENANT, partnerIndustries } from './types.ts';
+import { adapterKinds, availabilityStatuses, commercialModels, NETWORK_TENANT, partnerIndustries } from './types.ts';
 
 /**
  * Administrative management of the inventory hierarchy (partner → location → screen/website → placement) and of rate cards.
@@ -53,7 +54,7 @@ const schemas = {
   partners: { create: partnerBase, patch: partnerBase.partial().extend({ status: z.enum(['applicant', 'onboarding', 'active', 'paused', 'offboarded']).optional() }) },
   locations: { create: locationBase.partial({ status: true, ownerPermission: true, regulatoryPermission: true, timeZone: true, permitRef: true }).extend({ partnerId: z.string().min(3).max(60) }), patch: locationBase.partial() },
   screens: { create: screenBase.partial({ status: true, adapter: true }).extend({ locationId: z.string().min(3).max(60) }), patch: screenBase.omit({ kind: true }).partial() },
-  placements: { create: placementBase.partial({ status: true, maxConcurrentCampaigns: true, loopSeconds: true, hours: true, timeZone: true, allowedCategories: true, restrictedCategories: true, measurement: true }).extend({ screenId: z.string().min(3).max(60), channelKey: z.enum(channelKeys) }), patch: placementBase.partial() },
+  placements: { create: placementBase.partial({ status: true, maxConcurrentCampaigns: true, loopSeconds: true, hours: true, timeZone: true, allowedCategories: true, restrictedCategories: true, measurement: true }).extend({ screenId: z.string().min(3).max(60), channelKey: channelIdSchema }), patch: placementBase.partial() },
 } as const;
 
 const issues = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [i.path.join('.') || 'form', i.message]));
@@ -71,9 +72,10 @@ function screenRules(s: Pick<Screen, 'kind' | 'adapter' | 'domain'>): Record<str
   }
   return f;
 }
-function placementRules(p: Pick<Placement, 'channelKey' | 'allowedCategories' | 'restrictedCategories' | 'measurement'>, screen: Screen): Record<string, string> {
+function placementRules(tx:Tx,p: Pick<Placement, 'channelKey' | 'allowedCategories' | 'restrictedCategories' | 'measurement'>, screen: Screen): Record<string, string> {
   const f: Record<string, string> = {};
-  if ((p.channelKey === 'websites') !== (screen.kind === 'website')) f.channelKey = p.channelKey === 'websites' ? 'The Websites channel needs a website screen.' : 'A website screen can only carry the Websites channel.';
+  const web=channelDefinition(tx,p.channelKey)?.adapter==='website-tag';
+  if(web !== (screen.kind==='website')) f.channelKey=web?'This channel needs a website.':'Choose a channel that supports website placements.';
   if (p.allowedCategories.some((c) => p.restrictedCategories.includes(c))) f.restrictedCategories = 'A category cannot be both allowed and restricted.';
   if (screen.kind === 'website' && p.measurement.proofOfPlay) f['measurement.proofOfPlay'] = 'Websites report impressions and clicks, not playbacks.';
   if (screen.kind === 'screen' && (p.measurement.impressions || p.measurement.clicks)) f['measurement.impressions'] = 'Screens report verified playbacks (proof-of-play); impressions and clicks are for websites.';
@@ -108,6 +110,7 @@ export function createRecord(tx: Tx, actor: Actor, kind: Kind, input: unknown): 
     return { ok: true, id: rec.id };
   }
   const screen = tx.get('screens', d.screenId as string);
+  if(!channelDefinition(tx,d.channelKey as Placement['channelKey'])) return bad({channelKey:'Choose a registered channel.'});
   if (!screen) return bad({ screenId: 'Choose an existing screen or website.' });
   const loc = tx.get('locations', screen.locationId);
   const record = {
@@ -115,7 +118,7 @@ export function createRecord(tx: Tx, actor: Actor, kind: Kind, input: unknown): 
     measurement: screen.kind === 'website' ? { proofOfPlay: false, impressions: true, clicks: true } : { proofOfPlay: true, impressions: false, clicks: false },
     ...(d as object), timeZone: (d.timeZone as string | undefined) ?? loc?.timeZone ?? 'Europe/Madrid',
   } as unknown as Omit<Placement, 'id' | 'tenantId' | 'createdAt' | 'updatedAt' | 'locationId'>;
-  const rules = placementRules(record as Placement, screen);
+  const rules = placementRules(tx,record as Placement, screen);
   if (Object.keys(rules).length) return bad(rules);
   const rec = tx.put('placements', { ...base(NETWORK_TENANT, newId('plc')), ...record, locationId: screen.locationId } as Placement);
   audit(tx, actor, 'inventory.placement_created', rec.id);
@@ -139,7 +142,7 @@ export function updateRecord(tx: Tx, actor: Actor, kind: Kind, id: string, input
   if (kind === 'placements') {
     const p = { ...(existing as Placement), ...patch } as Placement;
     const screen = tx.get('screens', p.screenId);
-    const rules = screen ? placementRules(p, screen) : {};
+    const rules = screen ? placementRules(tx,p, screen) : {};
     if (Object.keys(rules).length) return bad(rules);
   }
   tx.put(kind, { ...existing, ...patch, updatedAt: nowIso() } as never);
@@ -192,7 +195,7 @@ export function recordView(tx: Tx, kind: Kind, id: string) {
 
 /* ---------- rate cards ---------- */
 const rateBase = z.object({
-  placementId: z.string().min(3).max(60).optional(), channelKey: z.enum(channelKeys).optional(), model: z.enum(commercialModels),
+  placementId: z.string().min(3).max(60).optional(), channelKey: channelIdSchema.optional(), model: z.enum(commercialModels),
   currency: z.string().regex(/^[A-Z]{3}$/, 'Three-letter currency code, e.g. EUR'), amountCents: z.number().int().min(0).max(100_000_000_00),
   label: z.string().trim().max(100).optional(), partnerSharePct: z.number().min(0).max(100).optional(),
 });

@@ -45,7 +45,7 @@ export async function beginCheckout(id: string,email: string) {
   return {url:session.url};
 }
 const system={id:'stripe-sandbox',role:'system'} as const;
-function adjustment(tx: Tx,b: Booking,refunded: number,currency: string) {
+export function recordRefund(tx: Tx,b: Booking,refunded: number,currency: string) {
   requireBooking(Number.isSafeInteger(refunded) && refunded>=0 && refunded<=b.paidMinor!,'invalid_refund');
   const previous=b.refundedMinor ?? 0;
   if(refunded<=previous) return;
@@ -55,7 +55,7 @@ function adjustment(tx: Tx,b: Booking,refunded: number,currency: string) {
     const earned=tx.get('ledger',initial.id+'_earned');
     const prorate=(n:number)=>roundRatio(BigInt(earned?.amount ?? initial.amount)*BigInt(n),BigInt(b.paidMinor!));
     tx.put('ledger',{...base(b.tenantId,initial.id+'_refund_'+refunded),partnerId:line.partnerId,quoteId:b.id,
-      placementId:line.placementId,currency,amount:prorate(previous)-prorate(refunded),kind:'adjustment'});
+      placementId:line.placementId,currency,amount:prorate(previous)-prorate(refunded),kind:earned?'adjustment':'pending'});
   }
   tx.put('bookings',{...b,refundedMinor:refunded,status:refunded===b.paidMinor?'refunded':b.status});
   notify(tx,b.tenantId,'payment.refund_recorded',b.id,b.id+'_'+refunded);
@@ -119,7 +119,7 @@ export async function handleStripeEvent(event: Stripe.Event) {
         if(charge.metadata.quote && tx.get('bookings',charge.metadata.quote)) throw new Error('retry_after_payment_reconciliation');
         return;
       }
-      if(event.type==='charge.refunded') adjustment(tx,b,charge.amount_refunded,charge.currency.toUpperCase());
+      if(event.type==='charge.refunded') recordRefund(tx,b,charge.amount_refunded,charge.currency.toUpperCase());
       else if(b.status!=='disputed' && b.status!=='refunded') {
         tx.put('bookings',{...b,status:'disputed'});
         if(tx.get('campaigns',b.campaignId)?.quoteId===b.id) suspendCampaign(tx,system,b.campaignId,'Sandbox dispute');

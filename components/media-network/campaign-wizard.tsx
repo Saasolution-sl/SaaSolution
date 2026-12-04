@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { adCategories, channels, industryOptions } from '@/lib/media-network/catalog';
+import { adCategories, type ChannelDef, industryOptions } from '@/lib/media-network/catalog';
 import { campaignSchema } from '@/lib/media-network/schemas';
 import { channelAction, statusLabels, type AvailabilityStatus, type ChannelKey } from '@/lib/media-network/types';
 import { mnPath, type Lang } from '@/lib/media-network/routes';
@@ -126,7 +126,7 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
   );
 }
 
-export function CampaignWizard({ lang, statuses }: { lang: Lang; statuses: Record<ChannelKey, AvailabilityStatus> }) {
+export function CampaignWizard({ lang, statuses,choices:channels }: { lang: Lang; statuses: Record<ChannelKey, AvailabilityStatus>;choices:ChannelDef[] }) {
   const tl = (d: Dict) => d[lang];
   const [s, setS] = useState<State>(blank);
   const [step, setStep] = useState(0);
@@ -273,7 +273,7 @@ export function CampaignWizard({ lang, statuses }: { lang: Lang; statuses: Recor
     setNote(tl(T.server[String(r.json.error)] ?? T.server.generic));
   }
 
-  const summary = useMemo(() => channels.filter((c) => s.channels.includes(c.key)).map((c) => c.name[lang]).join(', '), [s.channels, lang]);
+  const summary = useMemo(() => channels.filter((c) => s.channels.includes(c.key)).map((c) => c.name[lang]).join(', '), [s.channels, lang,channels]);
   const fieldErr = (k: string) => (errors[k] ? tl(T.errors[errors[k]] ?? T.errors.required) : undefined);
   const inputProps = (id: string, value: string, onChange: (v: string) => void, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => ({
     id, value, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value), 'aria-invalid': errors[id] ? true : undefined,

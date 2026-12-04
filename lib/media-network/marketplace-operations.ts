@@ -10,15 +10,22 @@ export function settleDelivery(tx:Tx,now=Date.now()) {
   for(const b of tx.list('bookings',x=>x.status==='confirmed')) {
     const c=tx.get('campaigns',b.campaignId),q=tx.get('quotes',b.id);
     // Allow the same seven-day offline proof window as the devices endpoint.
-    if(!q || !c?.endUtc || now<Date.parse(c.endUtc)+7*86400000) continue;
+    const end = b.approval?.snapshot?.end ?? c?.endUtc;
+    if(!q || !c || !end || now<Date.parse(end)+7*86400000) continue;
     const report=marketplaceView(tx,c,now)?.offer;
     if(!report || report.id!==b.id) continue;
     for(const line of report.lines) {
       const initial=tx.get('ledger',b.id+'_'+line.id);
       if(!initial || tx.get('ledger',initial.id+'_earned')) continue;
       const earned=roundRatio(BigInt(initial.amount)*BigInt(Math.min(line.verified,line.plays)),BigInt(line.plays));
-      tx.put('ledger',{...initial,...base(c.tenantId,initial.id+'_release'),kind:'pending',amount:-initial.amount});
+      const pendingBalance = tx.list('ledger', entry => entry.quoteId === b.id
+        && entry.placementId === line.id && entry.kind === 'pending').reduce((n, entry) => n + entry.amount, 0);
+      tx.put('ledger',{...initial,...base(c.tenantId,initial.id+'_release'),kind:'pending',amount:-pendingBalance});
       tx.put('ledger',{...initial,...base(c.tenantId,initial.id+'_earned'),kind:'earned',amount:earned});
+      if (b.refundedMinor && b.paidMinor) {
+        const deduction = roundRatio(BigInt(earned) * BigInt(b.refundedMinor), BigInt(b.paidMinor));
+        tx.put('ledger',{...initial,...base(c.tenantId,initial.id+'_settled_refund'),kind:'adjustment',amount:-deduction});
+      }
       if(line.missed) notify(tx,c.tenantId,'delivery.shortfall',b.id,initial.id);
     }
     notify(tx,c.tenantId,'campaign.report_ready',b.id);

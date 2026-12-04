@@ -90,7 +90,8 @@ export function sendQuote(tx: Tx, actor: Actor, campaignId: string): Quote | nul
 export type Statement = {
   partnerId: string; period: { from: string; to: string };
   lines: { campaignId: string; placementId: string; invoiceCents: number; currency: string; partnerSharePct: number; partnerCents: number }[];
-  partnerTotalCents: number;
+  partnerTotalCents: number | null;
+  byCurrency: { currency: string; periodEarnedMinor: number; pendingMinor: number }[];
   /** Three measurement tiers, never merged. */
   measurement: { estimatedAudience: number; measuredImpressions: number; verifiedPlaybacks: number };
   note: string;
@@ -121,8 +122,16 @@ export function partnerStatement(tx: Tx, partnerId: string, from: string, to: st
     if(b && l) lines.push({campaignId:b.campaignId,placementId:l.placementId,currency:entry.currency,
       invoiceCents:l.subtotal,partnerSharePct:l.partnerBps/100,partnerCents:entry.amount});
   }
+  const outstanding = tx.list('ledger', entry => entry.partnerId === partnerId && entry.kind === 'pending' && entry.createdAt < to);
+  const currencies = new Set([...lines.map(line => line.currency), ...outstanding.map(entry => entry.currency)]);
+  const byCurrency = [...currencies].sort().map(currency => ({
+    currency,
+    periodEarnedMinor: lines.filter(line => line.currency === currency).reduce((sum, line) => sum + line.partnerCents, 0),
+    pendingMinor: outstanding.filter(entry => entry.currency === currency).reduce((sum, entry) => sum + entry.amount, 0)
+  }));
   return {
-    partnerId, period: { from, to }, lines, partnerTotalCents: lines.reduce((s, l) => s + l.partnerCents, 0),
+    partnerId, period: { from, to }, lines, byCurrency,
+    partnerTotalCents: byCurrency.length > 1 ? null : byCurrency[0]?.periodEarnedMinor ?? 0,
     measurement: {
       estimatedAudience: placements.reduce((s, p) => s + (p.estimatedWeeklyAudience ?? 0), 0),
       measuredImpressions: events.filter((e) => e.kind === 'measured_impression').length,

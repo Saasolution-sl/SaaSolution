@@ -20,7 +20,14 @@ export type Booking = {
   status: 'held' | 'pending' | 'confirmed' | 'expired' | 'failed' | 'exception' | 'refunded' | 'disputed';
   expiresAt: string; seconds: number; everyMinutes: number; exclusive: boolean;
   lines: BookingLine[]; fingerprint: string; media: { id: string; sha256: string }[];
-  approval?: { by: string; at: string; fingerprint: string; confirmations: string[] };
+  approval?: {
+    by: string; at: string; fingerprint: string; confirmations: string[];
+    snapshot?: {
+      version: 1; owner: string; campaign: string; quote: string;
+      start: string; end: string; totalMinor: number; currency: string;
+      previewRenderer: string;
+    };
+  };
   sessionId?: string; paymentIntent?: string; paidMinor?: number; refundedMinor?: number;
   sessionCreatedAt?: number; receipt?: string;
 };

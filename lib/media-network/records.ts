@@ -7,7 +7,8 @@ import type { AutomationEvent, Booking, LedgerEntry, Tariff } from './marketplac
 
 type Base = { id: string; tenantId: string; createdAt: string; updatedAt: string; demo?: boolean };
 
-export type ChannelConfig = Base & { channelKey: ChannelKey; status: AvailabilityStatus; note?: string; changedBy?: string };
+export type ChannelConfig = Base & { channelKey: ChannelKey; status: AvailabilityStatus; note?: string; changedBy?: string;
+  definition?: {name:{en:string;es:string};template:(typeof import('./types.ts').channelKeys)[number];spec:PlacementSpec} };
 
 /** Network → Country → City → Partner → Location → Screen/website → Placement. */
 export type PartnerOrg = Base & { name: string; industry: string; country: string; cities: string[]; status: 'applicant' | 'onboarding' | 'active' | 'paused' | 'offboarded'; applicationId?: string; contractRef?: string };

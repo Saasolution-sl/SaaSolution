@@ -8,7 +8,12 @@ import {PGlite} from '@electric-sql/pglite';
 import {createPostgresAdapter,singleConnectionSource} from './store-postgres.ts';
 import {base,transaction,read,setAdapter,closeStorage,type Tx} from './store.ts';
 import {approve,candidates,confirmations,expireHolds,reserve,selection} from './marketplace.ts';
-import {reconcilePayment} from './marketplace-payments.ts';
+import {reconcilePayment, recordRefund} from './marketplace-payments.ts';
+import {applyInventoryBatch} from './inventory-batch.ts';
+import {channelDefinition,channelDirectory} from './inventory.ts';
+import {channelByKey} from './catalog.ts';
+import {channelIdSchema} from './schemas.ts';
+import {observationSchema,observe} from './marketplace-admin.ts';
 import {demoImageHash,seedMarketplaceDemo} from './marketplace-demo.ts';
 import {buildManifest,sweep} from './scheduling.ts';
 import {marketplaceView} from './marketplace-report.ts';
@@ -38,6 +43,37 @@ before(async()=>{
   });
 });
 after(async()=>{await closeStorage();await pg?.close();});
+test('batch inventory rolls back, resolves parent aliases, persists custom channels and replays safely', async () => {
+  const actor = {id:'batch-test',role:'system'} as const;
+  const key = 'custom-transit';
+  assert.equal(channelIdSchema.safeParse(key).success,true);
+  assert.equal(channelIdSchema.safeParse('custom-a/b').success,false);
+  const partner = {ref:'owner', kind:'partners' as const,fields:{name:'Demo owner',industry:'transport',country:'ES',cities:['Ceuta']}};
+  const location = {ref:'venue', kind:'locations' as const,fields:{name:'Demo terminal',partnerId:'@owner',city:'Ceuta',country:'ES'}};
+  const input = {importId:'first-import',rows:[partner,location]};
+  const initial = await read(tx=>tx.list('partners').length);
+  await assert.rejects(transaction(tx=>applyInventoryBatch(tx,actor,{...input,rows:[partner,{...location,fields:{...location.fields,partnerId:'@missing'}}]})));
+  assert.equal(await read(tx=>tx.list('partners').length),initial);
+  const ids = await transaction(tx=>applyInventoryBatch(tx,actor,input));
+  assert.deepEqual(await transaction(tx=>applyInventoryBatch(tx,actor,input)),ids);
+  await assert.rejects(transaction(tx=>applyInventoryBatch(tx,actor,{...input,rows:[partner]})));
+  await transaction(tx=>{
+    assert.equal(tx.get('locations',ids.venue)?.partnerId,ids.owner);
+    const spec = channelByKey('bus-stops')!.spec;
+    tx.put('channelConfig',{...base('saasolution','channel_custom_transit'),channelKey:key,status:'planned',
+      definition:{name:{en:'Transit',es:'Tránsito'},template:'bus-stops',spec}});
+  });
+  assert.equal(await read(tx=>channelDirectory(tx).filter(x=>x.key===key).length),1);
+  assert.equal(await read(tx=>channelDefinition(tx,key)?.name.es),'Tránsito');
+});
+test('audience observations preserve the original source and reject conflicting retries',async()=>{
+  const input=observationSchema.parse({reference:'fixture-week',source:'DEMO operator',methodology:'Manual synthetic count',
+    metric:'foot_traffic',classification:'estimated',confidence:'low',from:'2025-01-01T00:00:00Z',until:'2025-01-08T00:00:00Z',value:10});
+  const actor={id:'fixture',role:'system'} as const;
+  const first=await transaction(tx=>observe(tx,actor,mall,input));
+  assert.equal((await transaction(tx=>observe(tx,actor,mall,input))).id,first.id);
+  await assert.rejects(transaction(tx=>observe(tx,actor,mall,{...input,value:11})),/reference_conflict/);
+});
 const options=(placementIds=[mall]):BookingInput=>({placementIds,seconds:15,everyMinutes:5,exclusive:false});
 let window=0;
 function campaign(tx:Tx,at=start+(++window)*86400000) {
@@ -162,8 +198,18 @@ test('verified payment provisions once; valid proof earns delivery; replay, inco
     sweep(tx,new Date(c.endUtc!));
     const report=marketplaceView(tx,tx.get('campaigns',c.id)!,Date.parse(c.endUtc!))!.offer!;
     assert.equal(report.lines[0].verified,1);assert.equal(report.lines[0].missed,11);assert.ok(report.invoice);
+    const paid = tx.get('bookings',booking.id)!;
+    assert.equal(paid.approval?.snapshot?.totalMinor,s.amount_total);
+    recordRefund(tx,paid,100,'EUR');
+    recordRefund(tx,tx.get('bookings',paid.id)!,100,'EUR');
     settleDelivery(tx,Date.parse(c.endUtc!)+8*86400000);
     const earned=tx.list('ledger',l=>l.quoteId===booking.id && l.kind==='earned');assert.equal(earned.length,1);assert.equal(earned[0].amount,8);
+    const balance=(kind:string)=>tx.list('ledger',l=>l.quoteId===booking.id && l.kind===kind).reduce((n,l)=>n+l.amount,0);
+    assert.equal(balance('pending'),0);assert.equal(balance('adjustment'),-2);
+    recordRefund(tx,tx.get('bookings',paid.id)!,400,'EUR');
+    recordRefund(tx,tx.get('bookings',paid.id)!,100,'EUR');
+    assert.equal(balance('earned')+balance('adjustment'),0);
+    assert.equal(tx.get('bookings',paid.id)?.status,'refunded');
     assert.equal(buildManifest(tx,screen.id,new Date(c.endUtc!)).manifest.items.some(i=>i.campaignId===c.id),false);
     tx.put('screens',screen);
   });

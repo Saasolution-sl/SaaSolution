@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { audit } from '@/lib/media-network/audit';
 import { verifyAuditChain } from '@/lib/media-network/audit';
 import { authenticate } from '@/lib/media-network/auth';
-import { channelByKey, channels } from '@/lib/media-network/catalog';
+import { channelByKey } from '@/lib/media-network/catalog';
 import { createQuote, estimate, partnerStatement, sendQuote } from '@/lib/media-network/commercial';
 import { seedDemo } from '@/lib/media-network/demo';
+import { applyInventoryBatch, inventoryBatch, InvalidInventoryBatch } from '@/lib/media-network/inventory-batch';
 import { createRateCard, createRecord, deleteRateCard, deleteRecord, kinds, recordView, updateRateCard, updateRecord, type Fail, type Kind, type Ok } from '@/lib/media-network/inventory-admin';
-import { allChannelStatuses, buildTree, issueDeviceCredentials, pruneTreeToPartner, setChannelStatus } from '@/lib/media-network/inventory';
+import { allChannelStatuses, buildTree, channelDefinition,channelDirectory,issueDeviceCredentials, pruneTreeToPartner, setChannelStatus } from '@/lib/media-network/inventory';
 import { mailerReady, sendMail } from '@/lib/media-network/mailer';
 import { evaluateOutreach, emailHash, lawfulBasisText, renderTemplate, templateFor } from '@/lib/media-network/outreach';
 import { applyRetention, eraseSubject, exportSubject } from '@/lib/media-network/privacy';
@@ -77,6 +78,21 @@ const campaignView = (tx: Tx, c: Campaign, withDetail = false) => ({
 });
 
 const routes: RouteDef[] = [
+  {method:'POST',path:'v1/channels',permission:'channels:write',handler:async c=>{
+    if(!staff(c.principal)) return fail('forbidden',403);
+    const body=await bodyOf(c,z.strictObject({key:z.string().regex(/^custom-[a-z0-9][a-z0-9-]{0,40}$/),
+      name:z.strictObject({en:z.string().trim().min(1).max(100),es:z.string().trim().min(1).max(100)}),
+      template:z.enum(channelKeys),sizes:z.array(z.tuple([z.number().int().min(1).max(8192),z.number().int().min(1).max(8192)])).min(1).max(12)}));
+    if(!body.ok) return body.response;
+    const d=body.data,key=d.key as ChannelKey;
+    const ok=await transaction(tx=>{
+      if(channelDefinition(tx,key)) return false;
+      const source=channelByKey(d.template)!;
+      tx.put('channelConfig',{...base(NETWORK_TENANT,'channel_'+key),channelKey:key,status:'planned',
+        definition:{name:d.name,template:d.template,spec:{...source.spec,sizes:d.sizes}},changedBy:c.principal.id});
+      audit(tx,actorOf(c.principal),'channel.created',key,{template:d.template});return true;
+    });if(ok) refresh();return ok?json({key,status:'planned'},201):fail('duplicate',409);
+  }},
   {method:'GET',path:'v1/marketplace',permission:'pricing:read',handler:async c=>{
     if(!staff(c.principal) || !marketplaceEnabled()) return fail('forbidden',403);
     return json(await read(tx=>({
@@ -98,15 +114,29 @@ const routes: RouteDef[] = [
   }},
   { method: 'GET', path: 'me', permission: 'reports:read', handler: async (c) => json({ id: c.principal.id, name: c.principal.name, role: c.principal.role }) },
 
+  { method: 'POST', path: 'v1/inventory/batch', permission: 'inventory:write', handler: async c => {
+    if (!staff(c.principal)) return fail('forbidden', 403);
+    const body = await bodyOf(c, inventoryBatch);
+    if (!body.ok) return body.response;
+    try {
+      const ids = await transaction(tx => applyInventoryBatch(tx, actorOf(c.principal), body.data));
+      refresh();
+      return json({ids});
+    } catch (error) {
+      if (!(error instanceof InvalidInventoryBatch)) throw error;
+      return fail(error.detail.error, error.detail.error === 'conflict' ? 409 : 422, {row:error.row, fields:error.detail.fields});
+    }
+  } },
   /* ---- channel availability ---- */
-  { method: 'GET', path: 'channels', permission: 'inventory:read', handler: async () => json({ channels: await read((tx) => { const s = allChannelStatuses(tx); return channels.map((ch) => ({ key: ch.key, name: ch.name.en, phase: ch.phase, status: s[ch.key], defaultStatus: ch.defaultStatus })); }), statuses: availabilityStatuses }) },
+  { method: 'GET', path: 'channels', permission: 'inventory:read', handler: async () => json({ channels: await read((tx) => { const s = allChannelStatuses(tx); return channelDirectory(tx).map((ch) => ({ key: ch.key, name: ch.name.en, phase: ch.phase, status: s[ch.key], defaultStatus: ch.defaultStatus })); }), statuses: availabilityStatuses }) },
   { method: 'PUT', path: 'channels/:key', permission: 'channels:write', handler: async (c) => {
     const key = c.params[0] as ChannelKey;
-    if (!channelKeys.includes(key)) return fail('notFound', 404);
+    const definition=await read(tx=>channelDefinition(tx,key));
+    if (!definition) return fail('notFound', 404);
     const b = await bodyOf(c, z.object({ status: z.enum(availabilityStatuses), note: z.string().max(300).optional() }));
     if (!b.ok) return b.response;
     // Public/third-party infrastructure may not be switched live without its permissions recorded.
-    if ((b.data.status === 'available' || b.data.status === 'pilot') && channelByKey(key)?.permissionNote) {
+    if ((b.data.status === 'available' || b.data.status === 'pilot') && definition.permissionNote) {
       const ok = await read((tx) => tx.list('locations', (l) => tx.list('placements', (p) => p.locationId === l.id && p.channelKey === key).length > 0 && l.ownerPermission && l.regulatoryPermission !== 'pending').length > 0);
       if (!ok) return fail('permissionsMissing', 409, { detail: 'Record owner (and regulatory) permission on at least one location of this channel first.' });
     }
