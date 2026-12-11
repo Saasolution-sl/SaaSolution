@@ -1,5 +1,7 @@
 'use client';
 
+import { BOOKING_URL } from '@/lib/booking';
+
 import { useEffect, type ReactNode } from 'react';
 import { track, type AnalyticsEvent } from '@/lib/consulting/analytics';
 import { pathFor, type PageKey } from '@/lib/consulting/routes';
@@ -32,7 +34,7 @@ export function ConsultingLink({ page, label, className, event }: { page: PageKe
   const { locale } = useSiteLocale();
   const lang = locale === 'es' ? 'es' : 'en';
   return (
-    <a href={pathFor(lang, page)} className={className} lang={locale} data-i18n-skip onClick={event ? () => track(event, { page }) : undefined}>
+    <a href={page === 'contact' ? BOOKING_URL : pathFor(lang, page)} className={className} lang={locale} data-i18n-skip onClick={event ? () => track(event, { page }) : undefined}>
       {tr(label, locale)}
     </a>
   );
@@ -54,7 +56,7 @@ export function HomeConsultingSection() {
         <ul className="cx-home-links">
           {homeSection.links.map((link) => (
             <li key={link.page}>
-              <a href={pathFor(lang, link.page)} onClick={() => track('cta_click', { cta: link.page, location: 'home' })}>
+              <a href={link.page === 'contact' ? BOOKING_URL : pathFor(lang, link.page)} onClick={() => track('cta_click', { cta: link.page, location: 'home' })}>
                 <span>{tr(link.label, locale)}</span><i aria-hidden="true">↗</i>
               </a>
             </li>

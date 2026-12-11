@@ -1,6 +1,8 @@
+export const metadata = { alternates: { canonical: '/' } };
+import { BOOKING_URL } from '@/lib/booking';
 import Image from 'next/image';
 import Link from 'next/link';
-import { DriveLanguageSwitcher } from './i18n/language-provider';
+import { CompanyHeader } from '@/components/site/company-header';
 import { NewProductPopup } from './new-product-popup';
 import { ConsultingLink, HomeConsultingSection } from '../components/consulting/client-bits';
 import { MediaNetworkLink } from '../components/media-network/home-link';
@@ -19,11 +21,10 @@ type Project = {
 const projects: Project[] = [
   { name: 'RSViP Online', detail: 'Scheduling, booking pages and calendar sync', tone: 'rsvip', href: 'https://rsviponline.com', external: true },
   { name: 'Connection Grid', detail: 'Modular integration for public institutions and enterprises', tone: 'connectgrid', href: '/connectgrid' },
-  { name: 'Delicious Fitness', detail: 'Social food and meal preparation', tone: 'green', href: 'https://staging.deliciousfitness.eu', external: true, image: '/projects/delicious-fitness.webp', imageAlt: 'Delicious Fitness mobile app preview' },
+  { name: 'Delicious Fitness', detail: 'Social food and meal preparation · Preview', tone: 'green', href: 'https://staging.deliciousfitness.eu', external: true, image: '/projects/delicious-fitness.webp', imageAlt: 'Delicious Fitness mobile app preview' },
   { name: 'SaaSolution Drive', detail: 'Private cloud storage and offline-first Edge/NAS sync', tone: 'drive', href: '/drive' },
   { name: 'hospitalityOS', detail: 'Multilingual hotel website and brand platform', tone: 'hospitalityos', href: 'https://hospitalityos.es/en', external: true, image: '/projects/hospitalityos.svg', imageAlt: 'HospitalityOS official network mark' },
   { name: 'HospitalityTV', detail: 'A smarter in-room guest experience', tone: 'hospitalitytv', href: 'https://hospitalitytv.es/en', external: true, image: '/projects/hospitalitytv.webp', imageAlt: 'HospitalityTV guest-screen preview' },
-  { name: 'Viyra', detail: 'International workflow automation', tone: 'pink' },
 ];
 
 const methods = [
@@ -37,18 +38,7 @@ export default function CompanyHome() {
   return (
     <main className="company-home">
       <NewProductPopup />
-      <header className="company-nav">
-        <a href="#top" className="company-logo">SaaSolutions <sup>SL</sup></a>
-        <nav aria-label="Company navigation">
-          <a href="#about">About</a>
-          <a href="#work">Products</a>
-          <ConsultingLink page="landing" label={{ en: 'Consulting', es: 'Consultoría' }} />
-          <MediaNetworkLink />
-          <a href="#method">Method</a>
-          <a href="#contact">Contact</a>
-        </nav>
-        <DriveLanguageSwitcher />
-      </header>
+      <CompanyHeader />
 
       <section className="company-hero" id="top">
         <div className="company-hero-title">
@@ -59,7 +49,7 @@ export default function CompanyHome() {
         <div className="company-hero-note">
           <span>Based in Ceuta, Spain</span>
           <p>We build practical software for ambitious companies, governments and international markets.</p>
-          <a href="#contact">Work with us ↗</a>
+          <a href={BOOKING_URL}>Work with us ↗</a>
         </div>
       </section>
 
@@ -121,7 +111,7 @@ export default function CompanyHome() {
       </section>
 
       <section className="company-products">
-        <div className="product-count"><span>Seven products</span><b>07</b><p>One obsession with craft.</p></div>
+        <div className="product-count"><span>Products</span><b>{String(projects.length).padStart(2, '0')}</b><p>One obsession with craft.</p></div>
         <div className="company-product-list">
           {projects.map((project, index) => project.href ? (
             <a href={project.href} key={project.name} {...(project.external ? { target: '_blank', rel: 'noopener' } : {})}><span>{project.name}</span><i>{String(index + 1).padStart(2, '0')}</i></a>
@@ -131,19 +121,10 @@ export default function CompanyHome() {
         </div>
       </section>
 
-      <section className="company-global">
-        <div><span>Global presence</span><h2>Three offices.<br /><em>One continuous day.</em></h2><p>Follow-the-sun support built around the team whose local workday is active.</p></div>
-        <div className="office-grid">
-          <article><small>Q4 2026 · Americas hub</small><h3>Asunción</h3><p>Paraguay</p><b>PYT · UTC−4</b></article>
-          <article className="active-office"><small>Global headquarters</small><h3>Ceuta</h3><p>Spain</p><b>CEST · UTC+2</b></article>
-          <article><small>Q2 2027 · APAC hub</small><h3>Cebu City</h3><p>Philippines</p><b>PHT · UTC+8</b></article>
-        </div>
-      </section>
-
       <section className="company-contact" id="contact">
         <p>Partner with us</p>
         <h2>Ready to build something<br /><em>people talk about?</em></h2>
-        <a href="mailto:hello@saasolution.es">Start a conversation <span>↗</span></a>
+        <a href={BOOKING_URL}>Start a conversation <span>↗</span></a>
       </section>
 
       <footer className="company-footer" id="footer">
@@ -156,43 +137,43 @@ export default function CompanyHome() {
           <section>
             <h3>Company</h3>
             <a href="#about">About us</a>
-            <a href="/mission-vision">Mission &amp; vision</a>
+            <Link href="/mission-vision">Mission &amp; vision</Link>
             <ConsultingLink page="landing" label={homeSection.links[0].label} />
             <ConsultingLink page="public" label={homeSection.links[1].label} />
             <ConsultingLink page="private" label={homeSection.links[2].label} />
             <ConsultingLink page="healthcheck" label={homeSection.links[3].label} />
-            <a href="/careers">Careers / Vacancies</a>
-            <a href="/partners">Partners</a>
+            <Link href="/careers">Careers / Vacancies</Link>
+            <Link href="/partners">Partners</Link>
             <a href="mailto:hello@saasolution.es">Contact</a>
           </section>
           <section>
             <h3>Products</h3>
             <a href="https://hospitalityos.es/en" target="_blank" rel="noopener">hospitalityOS</a>
-            <Link href="/connectgrid">Connection Grid</Link>
-            <a href="https://staging.deliciousfitness.eu" target="_blank" rel="noopener">Delicious Fitness</a>
             <a href="https://hospitalitytv.es/en" target="_blank" rel="noopener">HospitalityTV</a>
+            <Link href="/connectgrid">Connection Grid</Link>
+            <a href="https://staging.deliciousfitness.eu" target="_blank" rel="noopener">Delicious Fitness (preview)</a>
             <a href="https://rsviponline.com" target="_blank" rel="noopener">RSViP Online</a>
             <MediaNetworkLink />
-            <a href="/drive">SaaSolution Drive</a>
-            <a href="/drive/edge">SaaSolution Drive Edge / NAS</a>
+            <Link href="/drive">SaaSolution Drive</Link>
+            <Link href="/drive/edge">SaaSolution Drive Edge / NAS</Link>
           </section>
           <section>
             <h3>Resources</h3>
-            <a href="/blog">Blog</a>
-            <a href="/help-center">Help centre</a>
-            <a href="/docs">Documentation</a>
-            <a href="/api">API</a>
-            <a href="/support">Support</a>
+            <Link href="/blog">Blog</Link>
+            <Link href="/help-center">Help centre</Link>
+            <Link href="/docs">Documentation</Link>
+            <Link href="/api">API</Link>
+            <Link href="/support">Support</Link>
           </section>
           <section>
             <h3>Legal</h3>
-            <a href="/privacy">Privacy</a>
-            <a href="/terms">Terms</a>
-            <a href="/cookies">Cookies</a>
-            <a href="/legal">Legal notice</a>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/cookies">Cookies</Link>
+            <Link href="/legal">Legal notice</Link>
           </section>
         </div>
-        <div className="footer-bottom"><small>© 2026 SaaSolutions SL · Ceuta, Spain</small><span>Spain · Mediterranean · Africa · South America · UAE/GCC · Southeast Asia · Europe</span></div>
+        <div className="footer-bottom"><small>© 2026 SaaSolution SL · Ceuta, Spain</small></div>
       </footer>
     </main>
   );

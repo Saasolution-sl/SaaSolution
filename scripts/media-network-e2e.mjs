@@ -33,8 +33,10 @@ const upload = (id, token, bytes, name, type = 'image/png') => { const f = new F
 // ---- security basics
 check('admin API refuses anonymous', (await api('admin/channels')).status === 401);
 check('admin API refuses a wrong key', (await api('admin/channels', { headers: { Authorization: 'Bearer supe-aaaaaaaa.' + 'x'.repeat(40) } })).status === 401);
-check('browser writes need a trusted Origin', (await fetch(`${BASE}/api/media-network/campaigns`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ email: 'a@b.co', data: {} }) })).status === 403);
-check('public channel list works', (await api('channels')).json.channels?.length === 8);
+check('browser writes need a trusted Origin', (await fetch(`${BASE}/api/media-network/campaigns`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example',Authorization:'Bearer ' + bearer }, body: JSON.stringify({ email: 'a@b.co', data: {} }) })).status === 403);
+check('anonymous channel catalogue is denied', (await api('channels')).status === 401);
+check('authorised channel list works', (await api('channels', {auth:true})).json.channels?.length === 8);
+for (const path of ['campaigns','partners','interest']) check('anonymous ' + path + ' creation denied', (await api(path,{method:'POST',body:{}})).status === 401);
 
 // ---- admin: open hotel TV as a pilot, seed demo inventory
 let r = await admin('channels/hotel-tv', 'PUT', { status: 'pilot' });
@@ -64,7 +66,7 @@ const data = {
   country: 'Spain', city: 'Ceuta', startLocal: '2026-11-01T09:00', endLocal: '2027-02-01T21:00', timeZone: 'Europe/Madrid', displayHours: [], frequency: 'standard', budget: 300, currency: 'EUR',
   designAssistance: false, sponsoredDisclosure: true, privacyAccepted: true,
 };
-r = await api('campaigns', { method: 'POST', body: { email, data } });
+r = await api('campaigns', { method: 'POST', auth:true, body: { email, data } });
 check('draft created', r.status === 201 && r.json.draftToken, JSON.stringify(r.json));
 const { id, draftToken } = r.json;
 const H = { 'x-draft-token': draftToken };
@@ -135,7 +137,7 @@ r = await fetch(`${BASE}/api/media-network/devices/manifest`, { headers: { Autho
 const man = await r.json();
 check('device manifest returns the ad with a lease + signature', r.status === 200 && man.manifest.items.length >= 1 && man.manifest.leaseExpiresAt && man.signature, JSON.stringify(man).slice(0, 200));
 check('device manifest refuses unknown token', (await fetch(`${BASE}/api/media-network/devices/manifest`, { headers: { Authorization: 'Bearer ' + 'z'.repeat(40) } })).status === 401);
-const play = await fetch(`${BASE}/api/media-network/devices/events`, { method: 'POST', headers: { Authorization: `Bearer ${deviceToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ plays: [{ placementId, campaignId: id, at: new Date().toISOString() }, { placementId: 'plc_nope', campaignId: id, at: new Date().toISOString() }] }) }).then((x) => x.json());
+const play = await fetch(`${BASE}/api/media-network/devices/events`, { method: 'POST', headers: { Authorization: `Bearer ${deviceToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ plays: [{ placementId, campaignId: id, creativeId, at: new Date().toISOString() }, { placementId: 'plc_nope', campaignId: id, creativeId, at: new Date().toISOString() }] }) }).then((x) => x.json());
 check('proof-of-play: valid play accepted, bogus rejected', play.accepted === 1 && play.rejected === 1, JSON.stringify(play));
 r = await admin('reports/summary');
 check('report keeps tiers separate and counts 1 verified playback', r.json.measurement.verifiedPlaybacks.value >= 1 && 'estimatedAudience' in r.json.measurement && typeof r.json.measurement.measuredImpressions.value === 'number' && r.json.measurement.measuredImpressions.kind !== r.json.measurement.verifiedPlaybacks.kind, JSON.stringify(r.json.measurement));
@@ -152,7 +154,7 @@ check('audit chain intact and contains our actions', r.json.chain.ok === true &&
 
 // ---- partners
 const pdata = { industry: 'hotel', company: 'E2E Hotel', contactName: 'Marta', email: `hotel${Date.now()}@example.com`, phone: '+34 600 111 222', propertyType: 'Hotel', countries: 'Spain', cities: 'Ceuta', locationCount: 1, screenCount: 40, mediaFormats: ['image', 'video'], connectivity: 'fibre', permittedCategories: ['food-drink'], restrictedCategories: ['gambling'], commercialModel: 'revenue_share', hotel: { rooms: 80, hospitalityTvInterest: 'yes' }, privacyAccepted: true, startedAt: Date.now() - 10_000 };
-r = await api('partners', { method: 'POST', body: pdata });
+r = await api('partners', { method: 'POST', auth:true, body: pdata });
 check('partner application created, pending email verification', r.status === 201 && r.json.devCode, JSON.stringify(r.json));
 const pid = r.json.id; const ptoken = r.json.resumeToken; const partnerEmail = pdata.email;
 r = await api(`partners/${pid}/verify`, { method: 'POST', body: { code: r.json.devCode }, headers: { 'x-draft-token': ptoken } });
@@ -167,9 +169,9 @@ check('admin approves → partner org created', r.status === 200 && r.json.partn
 const approvedPartnerId = r.json.partnerId;
 
 // ---- interest, privacy, CRM
-r = await api('interest', { method: 'POST', body: { channel: 'terminals', email: `i${Date.now()}@example.com`, consent: true, locale: 'es' } });
+r = await api('interest', { method: 'POST', auth:true, body: { channel: 'terminals', email: `i${Date.now()}@example.com`, consent: true, locale: 'es' } });
 check('interest registered for a planned channel', r.status === 201);
-r = await api('interest', { method: 'POST', body: { channel: 'terminals', email: 'x@example.com', consent: false } });
+r = await api('interest', { method: 'POST', auth:true, body: { channel: 'terminals', email: 'x@example.com', consent: false } });
 check('interest needs consent', r.status === 400);
 r = await api('data-requests', { method: 'POST', body: { kind: 'access', email: 'someone@example.com' } });
 check('data-subject request recorded', r.status === 201);
@@ -189,7 +191,7 @@ check('approved but no lawful basis → blocked by LSSI gate', r.status === 422 
 const portalCall = async (path, { method = 'GET', body, cookie, form } = {}) => {
   const res = await fetch(`${BASE}/api/media-network/portal/${path}`, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...ORIGIN, ...(cookie ? { Cookie: cookie } : {}) }, body: form ?? (body ? JSON.stringify(body) : undefined) });
   let json = {}; try { json = await res.json(); } catch { /* none */ }
-  return { status: res.status, json, setCookie: res.headers.get('set-cookie') };
+  return { status: res.status, json, setCookie: res.headers.getSetCookie().find(c => /; Path=\/;/.test(c)) };
 };
 const portalLogin = async (addr) => {
   const l = await portalCall('login', { method: 'POST', body: { email: addr, locale: 'en' } });
@@ -211,7 +213,7 @@ check('portal: advertiser sees their campaign (suspended) and no internal reason
 
 // a second advertiser must not see or touch it
 const other = `other${Date.now()}@example.com`;
-const o1 = await api('campaigns', { method: 'POST', body: { email: other, data: { ...data, contact: { ...data.contact, email: other } } } });
+const o1 = await api('campaigns', { method: 'POST', auth:true, body: { email: other, data: { ...data, contact: { ...data.contact, email: other } } } });
 const oc = await api(`campaigns/${o1.json.id}/verify`, { method: 'POST', body: { action: 'send' }, headers: { 'x-draft-token': o1.json.draftToken } });
 await api(`campaigns/${o1.json.id}/verify`, { method: 'POST', body: { action: 'confirm', code: oc.json.devCode }, headers: { 'x-draft-token': o1.json.draftToken } });
 const otherSession = await portalLogin(other);
@@ -221,7 +223,7 @@ check('portal: advertiser cannot open a partner overview', (await portalCall('pa
 // quotation sent by staff, accepted by the advertiser in the portal
 const e2 = `quote${Date.now()}@example.com`;
 const qd = { ...data, startLocal: '2027-06-01T09:00', endLocal: '2027-06-20T21:00', contact: { ...data.contact, email: e2 } };
-const q1 = await api('campaigns', { method: 'POST', body: { email: e2, data: qd } });
+const q1 = await api('campaigns', { method: 'POST', auth:true, body: { email: e2, data: qd } });
 const qH = { 'x-draft-token': q1.json.draftToken };
 const qv = await api(`campaigns/${q1.json.id}/verify`, { method: 'POST', body: { action: 'send' }, headers: qH });
 await api(`campaigns/${q1.json.id}/verify`, { method: 'POST', body: { action: 'confirm', code: qv.json.devCode }, headers: qH });
@@ -279,7 +281,7 @@ const wpl = (await admin('inventory/placements', 'POST', { screenId: wsc, channe
 await admin('rate-cards', 'POST', { placementId: wpl, model: 'weekly', currency: 'EUR', amountCents: 1000 });
 const webEmail = `web${Date.now()}@example.com`;
 const wd = { ...data, channels: ['websites'], startLocal: '2026-12-01T00:00', endLocal: '2027-03-01T21:00', destinationUrl: 'https://advertiser.example/offer', contact: { ...data.contact, email: webEmail } };
-const w1 = await api('campaigns', { method: 'POST', body: { email: webEmail, data: wd } });
+const w1 = await api('campaigns', { method: 'POST', auth:true, body: { email: webEmail, data: wd } });
 const wH = { 'x-draft-token': w1.json.draftToken };
 const wv = await api(`campaigns/${w1.json.id}/verify`, { method: 'POST', body: { action: 'send' }, headers: wH });
 await api(`campaigns/${w1.json.id}/verify`, { method: 'POST', body: { action: 'confirm', code: wv.json.devCode }, headers: wH });
@@ -317,10 +319,15 @@ await admin(`campaigns/${w1.json.id}/suspend`, 'POST', { reason: 'e2e embed' });
 check('embed: a suspended campaign stops being served at once', ((await (await serveAs('https://publisher.example')).json()).ad ?? null) === null);
 
 // ---- player assets
-for (const f of ['index.html', 'core.js', 'player.js', 'sw.js']) {
+for (const f of ['index.html', 'player.js', 'sw.js']) {
   const x = await fetch(`${BASE}/media-network-player/${f}`);
   check(`player: ${f} is served fresh with a locked-down policy`, x.status === 200 && /no-cache/.test(x.headers.get('cache-control') ?? '') && (f !== 'index.html' || /default-src 'none'/.test(x.headers.get('content-security-policy') ?? '')));
 }
+
+check('player: runtime refuses anonymous requests', (await fetch(BASE+'/media-network-player/runtime')).status === 401);
+const pair = await fetch(BASE+'/media-network-player/runtime',{method:'POST',headers:{Authorization:'Bearer '+deviceToken}});
+const runtimeCookie = pair.headers.get('set-cookie')?.split(';')[0];
+check('player: the paired device can load its runtime', pair.status === 204 && (await fetch(BASE+'/media-network-player/runtime',{headers:{Cookie:runtimeCookie}})).status === 200);
 
 // ---- console inventory management (validation, edit, retire/delete, rate cards)
 const ip = await admin('inventory/partners', 'POST', { name: 'Console E2E Hotel', industry: 'hotel', country: 'ES', cities: ['Ceuta'] });

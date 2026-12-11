@@ -1,0 +1,50 @@
+/* Strategic consultancy follows the Consulting design tokens. */
+.cx-strategic { color:var(--ink); }
+.cx-strategic>section { padding:clamp(36px,5vw,64px) 0; border-bottom:1px solid var(--cx-line); }
+.cx-strategic .consult-hero { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:40px; align-items:start; }
+.cx-strategic .consult-hero h1 { font-size:clamp(34px,4.6vw,60px); line-height:1.08; letter-spacing:-.04em; }
+.cx-strategic .consult-hero h1 em { color:var(--deep); }
+.cx-strategic p,.cx-strategic li { color:var(--cx-muted); line-height:1.7; }
+.cx-strategic .consult-kicker,.cx-strategic article>span,.cx-strategic .consult-heading>span,.cx-strategic small { color:var(--deep); font-size:12px; font-weight:700; letter-spacing:.03em; }
+.cx-strategic .consult-heading { display:grid; grid-template-columns:38px minmax(0,1fr); gap:18px; margin-bottom:28px; }
+.cx-strategic .consult-heading h2 { margin-top:0; }
+.cx-strategic .consult-heading p { margin:0 0 10px; }
+.cx-strategic .consult-heading>span { padding-top:5px; }
+.cx-strategic .consult-heading>div>div { color:var(--cx-muted); }
+.cx-strategic .consult-hero-proof { display:grid; gap:24px; padding:28px; background:var(--deep); border-radius:16px; }
+.cx-strategic .consult-hero-proof strong { display:block; font-size:44px; line-height:1.2; color:var(--lime); }
+.cx-strategic .consult-hero-proof span,.cx-strategic .consult-hero-proof p { display:block; color:var(--paper); font-size:14px; }
+.cx-strategic .consult-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.cx-strategic .consult-button,.cx-strategic .consult-inline-link,.cx-strategic .consult-markets a { display:inline-flex; align-items:center; gap:12px; min-height:44px; padding:12px 20px; border-radius:999px; background:var(--deep); color:white; font-size:14px; font-weight:700; line-height:1.4; }
+.cx-strategic .consult-button.secondary { background:transparent; color:var(--deep); border:1px solid var(--cx-line); }
+.cx-strategic :is(.pillar-grid,.security-grid,.ux-grid,.discovery-grid,.responsibility-grid,.consult-markets,.engineering-grid) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.cx-strategic :is(.pillar-grid,.security-grid,.ux-grid,.discovery-grid,.responsibility-grid,.consult-markets)>article,
+.cx-strategic .engineering-grid>div { padding:24px; border:1px solid var(--cx-line); border-radius:16px; background:var(--cx-soft); }
+.cx-strategic article h3 { margin-top:12px; }
+.cx-strategic .consult-callout,.cx-strategic .scope-note { padding:20px; border-inline-start:3px solid var(--deep); background:var(--cx-soft); border-radius:0 10px 10px 0; }
+.cx-strategic .tag-list,.cx-strategic .ecosystem-links { display:flex; gap:12px; flex-wrap:wrap; margin-block:24px; }
+.cx-strategic .tag-list>span,.cx-strategic .ecosystem-links>a { padding:10px 16px; border:1px solid var(--cx-line); border-radius:12px; background:var(--cx-soft); }
+.cx-strategic .ecosystem-links>a { font-weight:700; }
+.cx-strategic .comparison-wrap { max-width:100%; overflow-x:auto; }
+.cx-strategic table { border-collapse:collapse; width:100%; min-width:640px; text-align:start; font-size:14px; }
+.cx-strategic caption { text-align:start; margin-bottom:14px; color:var(--cx-muted); }
+.cx-strategic th,.cx-strategic td { padding:16px; border:1px solid var(--cx-line); vertical-align:top; }
+.cx-strategic th { background:var(--cx-soft); }
+.cx-strategic .milestone-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.cx-strategic .milestone-grid article { padding:24px; background:var(--cx-soft); border-radius:16px; }
+.cx-strategic .milestone-grid strong { font-size:56px; line-height:1; color:var(--deep); display:block; }
+.cx-strategic .milestone-grid span { display:block; margin-top:12px; }
+.cx-strategic .journey-list { padding:0; list-style:none; }
+.cx-strategic .journey-list>li { display:grid; grid-template-columns:38px minmax(0,1fr); gap:18px; border-bottom:1px solid var(--cx-line); padding:22px 0; }
+.cx-strategic :is(.dtap-flow,.lifecycle-grid) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:0; list-style:none; }
+.cx-strategic :is(.dtap-flow,.lifecycle-grid)>li { padding:20px; border:1px solid var(--cx-line); border-radius:12px; }
+.cx-strategic :is(.dtap-flow,.lifecycle-grid) span { display:block; font-size:12px; font-weight:700; color:var(--deep); margin-bottom:12px; }
+.cx-strategic .consult-details { padding:20px; background:var(--cx-soft); border-radius:12px; }
+.cx-strategic .consult-details summary { cursor:pointer; font-weight:700; }
+.cx-strategic .consult-final { border-bottom:0; }
+@media(max-width:700px) {
+  .cx-strategic .consult-hero,.cx-strategic :is(.pillar-grid,.security-grid,.ux-grid,.discovery-grid,.responsibility-grid,.consult-markets,.engineering-grid,.milestone-grid,.dtap-flow,.lifecycle-grid) { grid-template-columns:1fr; }
+  .cx-strategic .consult-heading,.cx-strategic .journey-list>li { grid-template-columns:26px minmax(0,1fr); gap:12px; }
+  .cx-strategic .consult-actions { flex-direction:column; align-items:stretch; }
+  .cx-strategic .consult-button { justify-content:center; text-align:center; }
+}

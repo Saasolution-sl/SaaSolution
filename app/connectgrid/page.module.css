@@ -19,3 +19,18 @@
 @media (max-width:1050px) { .nav { grid-template-columns:1fr auto; }.nav nav { display:none; }.hero { grid-template-columns:1fr; padding-top:145px; }.networkVisual { justify-self:center; }.sectionIntro { grid-template-columns:1fr; gap:22px; }.sectionIntro>span { max-width:700px; }.coreSection,.infrastructureSection,.contactSection { grid-template-columns:1fr; }.coreIntro { position:static; }.internationalSection { grid-template-columns:1fr; }.cubbitPartnerPanel { min-height:560px; } }
 @media (max-width:700px) { .nav { width:calc(100% - 30px); min-height:74px; }.brand { font-size:17px; }.hero { min-height:0; padding:125px 20px 80px; gap:45px; }.status { font-size:9px; line-height:1.4; }.hero .eyebrow { margin-top:30px; }.hero h1 { font-size:clamp(48px,14.2vw,69px); }.lede { font-size:15px; }.heroActions { align-items:stretch; flex-direction:column; }.networkVisual { width:114%; margin-left:-7%; }.coreNode { width:125px; height:125px; }.coreNode b { font-size:14px; }.networkVisual>span { padding:9px 11px; font-size:9px; }.productSection,.coreSection,.infrastructureSection,.contactSection,.internationalSection { padding:85px 20px; }.sectionIntro h2,.coreIntro h2,.infrastructureCopy h2,.contactIntro h2 { font-size:clamp(45px,12vw,62px); }.productGrid { grid-template-columns:1fr; margin-top:50px; }.productCard { min-height:650px; padding:25px; }.productCard ul { grid-template-columns:1fr; }.capabilityGrid { grid-template-columns:1fr; }.capabilityGrid article { min-height:245px; }.capabilityGrid svg { margin-top:38px; }.internationalSection h2 { font-size:clamp(47px,12.5vw,65px); }.globeCard { min-height:400px; padding:22px; }.globeCard span { padding:13px; }.cubbitPartnerPanel { min-height:470px; padding:26px; }.cubbitArtwork { min-height:290px; }.principles { grid-template-columns:1fr; }.formShell { padding:24px 18px; }.fieldGrid { grid-template-columns:1fr; }.submitRow { align-items:flex-start; flex-direction:column; }.footer { grid-template-columns:1fr; gap:25px; }.footer nav { justify-content:flex-start; }.footer small { grid-column:1; } }
 @media (prefers-reduced-motion:reduce) { .page * { scroll-behavior:auto!important; transition:none!important; } }
+
+
+/* Company navigation remains consistent; product navigation is secondary. */
+.nav { position:relative; top:auto; left:auto; transform:none; width:100%; padding-inline:max(24px,calc((100vw - 1500px)/2)); background:var(--navy); }
+.cardTop>span { color:#626974; }
+.capabilityGrid article>span { color:#c3d6e5; }
+.submitRow p { color:#45566a; }
+.footer { background:#465263; }
+.footer p,.footer small { color:#fff; }
+
+.internationalSection>div:first-child>p:not(.eyebrow) { color:#fff; }
+.infrastructureCopy>small { color:#515750; }
+
+.hero { padding-top:80px; }
+@media(max-width:700px) { .hero { padding-top:65px; } }

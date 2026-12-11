@@ -6,18 +6,7 @@ import { ui } from '@/lib/consulting/ui';
 import { track } from '@/lib/consulting/analytics';
 import { useSiteLocale } from '@/app/i18n/language-provider';
 
-/**
- * Booking page on SaaSolution's own RSViP Online scheduler.
- *
- * Why a link and not the inline embed (meet.saasolution.es/embed.js)? The scheduler currently
- * answers every request with `Content-Security-Policy: frame-ancestors 'none'` and
- * `X-Frame-Options: SAMEORIGIN`, so browsers refuse to display it inside saasolution.es (verified).
- * If RSViP Online later allows `frame-ancestors https://saasolution.es`, the embed can be added here.
- */
-export const BOOKING_URL = 'https://meet.saasolution.es/othmanderaz?layout=column';
-
-/** The scheduler accepts `locale` (en, es, nl, ar, pt, fr, de), so it opens in the language the visitor is reading. */
-export const bookingUrl = (locale: SiteLocale) => `${BOOKING_URL}&locale=${locale}`;
+import { BOOKING_URL } from '@/lib/booking';
 
 export function BookingCard({ lang }: { lang: Lang }) {
   const { locale } = useSiteLocale();
@@ -28,7 +17,7 @@ export function BookingCard({ lang }: { lang: Lang }) {
       <h2 id="booking-title">{tr(b.heading, tl)}</h2>
       <p>{tr(b.text, tl)}</p>
       <div className="cx-actions">
-        <a className="cx-btn" href={bookingUrl(tl)} target="_blank" rel="noopener" onClick={() => track('booking_click', { location: 'booking-card', locale: tl })}>
+        <a className="cx-btn" href={BOOKING_URL} target="_blank" rel="noopener" onClick={() => track('booking_click', { location: 'booking-card', locale: tl })}>
           {tr(b.link, tl)} <span aria-hidden="true">↗</span>
         </a>
       </div>

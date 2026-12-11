@@ -2,7 +2,7 @@
 
 import { statusCopy } from '@/lib/media-network/status-copy';
 import { localized, copyFor } from '@/lib/media-network/localize';
-import { mediaLocale } from '@/lib/media-network/routes';
+import { mediaLocale, mnPath, mnWorkspacePath } from '@/lib/media-network/routes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adCategories } from '@/lib/media-network/catalog';
 import { MarketplaceCheckout } from './marketplace-checkout';
@@ -87,75 +87,38 @@ export function PortalApp({ lang, advertiseHref }: { lang: Lang; advertiseHref: 
     if (r.ok) { setMe(r.json); setTab((t) => (t === 'campaigns' && !r.json.advertiser && r.json.partners.length ? `partner:${r.json.partners[0].id}` : t)); } else setMe(null);
   }, [api]);
   useEffect(() => { const timer = window.setTimeout(() => void loadMe(), 0); return () => window.clearTimeout(timer); }, [loadMe]);
-  const signedOut = me === null || me === undefined;
+  const signedOut = me === null;
   useEffect(() => { headingRef.current?.focus(); }, [signedOut]);
 
-  async function signOut() { await api('logout', { method: 'POST' }); setMe(null); }
+  async function signOut() { const result = await api('logout', { method: 'POST' }); if (result.ok) window.location.assign(mnPath(lang, 'portal')); }
 
   if (me === undefined) return <p className="mn-hint" role="status">…</p>;
-  if (me === null) return <Login lang={lang} api={api} onDone={loadMe} headingRef={headingRef} />;
+  if (me === null) return <a className="mn-btn" href={mnPath(lang,'portal')}>{tl(T.signIn)}</a>;
 
   const partners = me.partners as { id: string; name: string }[];
   return (
     <div className="mn-portal">
-      <header className="mn-portal-head">
+      <header className="sm-account-head"><div className="sm-wrap sm-account-row">
         <h1 ref={headingRef} tabIndex={-1}>{tl(T.title)}</h1>
-        <span className="mn-hint">{tl(T.signedInAs)} {me.email}</span>
-        <button type="button" className="mn-link" onClick={signOut}>{tl(T.signOut)}</button>
-      </header>
-      {!me.advertiser && partners.length === 0 && <p className="mn-callout">{tl(T.noAccount)}</p>}
-      <div role="tablist" aria-label={tl(T.title)} className="mn-tabs">
-        {me.advertiser && <button role="tab" aria-selected={tab === 'campaigns'} className={tab === 'campaigns' ? 'on' : ''} onClick={() => setTab('campaigns')}>{tl(T.tabCampaigns)}</button>}
-        {partners.map((p) => <button key={p.id} role="tab" aria-selected={tab === `partner:${p.id}`} className={tab === `partner:${p.id}` ? 'on' : ''} onClick={() => setTab(`partner:${p.id}`)}>{tl(T.tabPartner)} {p.name}</button>)}
+        <div className="sm-account-id">
+          <div><span>{tl(T.signedInAs)}</span><bdi>{me.email}</bdi></div>
+          <button type="button" className="sm-button sm-outline" onClick={signOut}>{tl(T.signOut)}</button>
+        </div>
+      </div></header>
+      <div className="sm-wrap sm-account-content">
+        {!me.advertiser && partners.length === 0 && <p className="sm-empty">{tl(T.noAccount)}</p>}
+        {Number(Boolean(me.advertiser)) + partners.length > 1 && <nav aria-label={tl(T.title)} className="sm-account-nav">
+          {me.advertiser && <button type="button" aria-current={tab === 'campaigns' ? 'page' : undefined} onClick={() => setTab('campaigns')}>{tl(T.tabCampaigns)}</button>}
+          {partners.map(p => <button type="button" key={p.id} aria-current={tab === 'partner:' + p.id ? 'page' : undefined} onClick={() => setTab('partner:' + p.id)}>{p.name}</button>)}
+        </nav>}
+        {tab === 'campaigns' && me.advertiser && <Campaigns lang={lang} api={api} advertiseHref={advertiseHref} />}
+        {tab.startsWith('partner:') && <Partner key={tab} lang={lang} api={api} partnerId={tab.slice(8)} name={partners.find(p => 'partner:' + p.id === tab)?.name} />}
       </div>
-      {tab === 'campaigns' && me.advertiser && <Campaigns lang={lang} api={api} advertiseHref={advertiseHref} />}
-      {tab.startsWith('partner:') && <Partner key={tab} lang={lang} api={api} partnerId={tab.slice(8)} />}
     </div>
   );
 }
 
 type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; json: Json }>;
-
-function Login({ lang, api, onDone, headingRef }: { lang: Lang; api: Api; onDone: () => void; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
-  const tl = (d: Dict) => localized(d, lang);
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [dev, setDev] = useState<string | null>(null);
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function send(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setMsg('');
-    const r = await api('login', { method: 'POST', body: JSON.stringify({ email, locale: lang }) });
-    setBusy(false);
-    if (r.ok) { setSent(true); setDev(r.json.devCode ?? null); setMsg(tl(T.codeSent)); } else setMsg(tl(r.status === 429 ? T.tooMany : T.generic));
-  }
-  async function verify(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setBusy(true);
-    const code = String(new FormData(e.currentTarget).get('code') ?? '');
-    const r = await api('verify', { method: 'POST', body: JSON.stringify({ email, code }) });
-    setBusy(false);
-    if (r.ok) onDone(); else setMsg(tl(r.status === 429 ? T.tooMany : T.badCode));
-  }
-  return (
-    <section className="mn-section mn-wizard" aria-labelledby="login-h">
-      <h1 id="login-h" ref={headingRef} tabIndex={-1}>{tl(T.title)}</h1>
-      <p className="mn-lead-sm">{tl(T.loginIntro)}</p>
-      <form onSubmit={send} className="mn-form mn-form-inline">
-        <div className="mn-field"><label htmlFor="pe">{tl(T.email)}</label><input id="pe" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <button className="mn-btn" disabled={busy}>{tl(T.sendCode)}</button>
-      </form>
-      {sent && (
-        <form onSubmit={verify} className="mn-form mn-form-inline">
-          <div className="mn-field"><label htmlFor="pc">{tl(T.code)}</label><input id="pc" name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required /></div>
-          <button className="mn-btn" disabled={busy}>{tl(T.signIn)}</button>
-        </form>
-      )}
-      {dev && <p className="mn-hint">{tl(T.devMode)} <code>{dev}</code></p>}
-      <div aria-live="polite" className="mn-live">{msg && <p className={msg === tl(T.codeSent) ? 'mn-success' : 'mn-error'}>{msg}</p>}</div>
-    </section>
-  );
-}
 
 function when(iso: string | undefined, tz: string | undefined, lang: Lang) {
   if (!iso) return '—';
@@ -171,19 +134,22 @@ function Campaigns({ lang, api, advertiseHref }: { lang: Lang; api: Api; adverti
   if (openId) return <CampaignDetail lang={lang} api={api} id={openId} onBack={() => { setOpenId(null); void reload(); }} />;
   if (!list) return <p className="mn-hint">…</p>;
   return (
-    <div>
-      {list.length === 0 ? <p>{tl(T.noCampaigns)}</p> : (
+    <section className="sm-campaigns" aria-labelledby="campaign-list">
+      <div className="sm-section-head">
+        <h2 id="campaign-list">{tl(T.tabCampaigns)}</h2>
+        <a className="mn-btn" href={advertiseHref}>{tl(T.newCampaign)}</a>
+      </div>
+      {list.length === 0 ? <p className="sm-empty">{tl(T.noCampaigns)}</p> : (
         <ul className="mn-grid">{list.map((c) => (
           <li key={c.id} className="mn-card">
             <div className="mn-card-top"><span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{statusCopy(c.status, lang)}</span></div>
             <h3>{c.name}</h3>
             <p>{tl(T.step[c.nextStep] ?? T.step.awaiting_review)}</p>
-            <p className="mn-hint">{when(c.startUtc, c.timeZone, lang)} → {when(c.endUtc, c.timeZone, lang)}</p>
+            {(c.startUtc || c.endUtc) && <p className="mn-hint">{when(c.startUtc, c.timeZone, lang)} – {when(c.endUtc, c.timeZone, lang)}</p>}
             <button type="button" className="mn-btn mn-btn-small mn-btn-ghost" onClick={() => setOpenId(c.id)}>{tl(T.open)}</button>
           </li>))}</ul>
       )}
-      <p><a className="mn-btn" href={advertiseHref}>{tl(T.newCampaign)}</a></p>
-    </div>
+    </section>
   );
 }
 
@@ -215,28 +181,38 @@ function CampaignDetail({ lang, api, id, onBack }: { lang: Lang; api: Api; id: s
   const m = c.measurement as Json;
   const tier = (v: number | null) => (v === null ? <em className="mn-hint">{tl(T.notMeasured)}</em> : <strong>{v}</strong>);
   return (
-    <div className="mn-detail">
+    <div className="sm-detail">
       <button type="button" className="mn-link" onClick={onBack}>{tl(T.back)}</button>
-      <h2>{c.name}</h2>
-      <p><span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{statusCopy(c.status, lang)}</span></p>
-      <h3>{tl(T.next)}</h3>
-      <p>{tl(T.step[c.nextStep] ?? T.step.awaiting_review)}</p>
-      {c.reviewNotes && <div className="mn-callout" role="note"><strong>{tl(T.reviewNote)}:</strong> {c.reviewNotes}</div>}
-      <dl className="mn-dl">
-        <div><dt>{tl(T.dates)}</dt><dd>{when(c.startUtc, c.timeZone, lang)} → {when(c.endUtc, c.timeZone, lang)}</dd></div>
-        <div><dt>{tl(T.channels)}</dt><dd>{(c.channelLabels?.map((label: Dict) => tl(label)) ?? c.channelNames).join(', ')}</dd></div>
-        <div><dt>{tl(T.placements)}</dt><dd>{(c.placements as Json[]).length ? (c.placements as Json[]).map((p) => p.name).join(', ') : tl(T.noPlacements)}</dd></div>
-      </dl>
+      <div className="sm-section-head">
+        <h2>{c.name}</h2>
+        <span className={`mn-badge mn-badge-${stepClass[c.nextStep] ?? 'planned'}`}><span className="mn-dot" aria-hidden="true" />{statusCopy(c.status, lang)}</span>
+      </div>
+      <section className="sm-panel">
+        <h3>{tl(T.next)}</h3>
+        <p>{tl(T.step[c.nextStep] ?? T.step.awaiting_review)}</p>
+        {c.reviewNotes && <div className="mn-callout" role="note"><strong>{tl(T.reviewNote)}:</strong> {c.reviewNotes}</div>}
+        <dl className="mn-dl">
+          <div><dt>{tl(T.dates)}</dt><dd>{when(c.startUtc, c.timeZone, lang)} → {when(c.endUtc, c.timeZone, lang)}</dd></div>
+          <div><dt>{tl(T.channels)}</dt><dd>{(c.channelLabels?.map((label: Dict) => tl(label)) ?? c.channelNames).join(', ')}</dd></div>
+          <div><dt>{tl(T.placements)}</dt><dd>{(c.placements as Json[]).length ? (c.placements as Json[]).map((p) => p.name).join(', ') : tl(T.noPlacements)}</dd></div>
+        </dl>
+
+        <div className="mn-actions">
+          {(c.status === 'active' || c.status === 'scheduled') && <button type="button" className="mn-btn mn-btn-ghost" disabled={busy} onClick={() => act('pause', T.confirmPause)}>{tl(T.pause)}</button>}
+          {c.status === 'paused' && c.pausedByYou && <button type="button" className="mn-btn" disabled={busy} onClick={() => act('resume')}>{tl(T.resume)}</button>}
+          {c.status === 'changes_requested' && <button type="button" className="mn-btn" disabled={busy} onClick={() => act('resubmit')}>{tl(T.resubmit)}</button>}
+        </div>
+      </section>
 
       {c.marketplace && <MarketplaceCheckout key={c.marketplace.offer?.id ?? c.id} lang={lang} campaignId={id} market={c.marketplace} creatives={c.creatives} reload={load}/>}
       {q && !c.marketplace?.offer && (
-        <section aria-labelledby="quote-h">
+        <section className="sm-panel" aria-labelledby="quote-h">
           <h3 id="quote-h">{tl(T.quote)} <small className="mn-hint">({statusCopy(q.status, lang)})</small></h3>
-          <table className="mn-table">
+          <div className="sm-table-scroll"><table className="mn-table">
             <thead><tr><th>{tl(T.qDesc)}</th><th>{tl(T.qQty)}</th><th>{tl(T.qUnit)}</th><th>{tl(T.qTotal)}</th></tr></thead>
             <tbody>{(q.lines as Json[]).map((l, i) => <tr key={i}><td>{l.description}</td><td>{l.quantity}</td><td>{money(l.unitCents, q.currency, lang)}</td><td>{money(l.totalCents, q.currency, lang)}</td></tr>)}</tbody>
             <tfoot><tr><th colSpan={3} scope="row">{tl(T.qTotal)}</th><td><strong>{money(q.totalCents, q.currency, lang)}</strong></td></tr></tfoot>
-          </table>
+          </table></div>
           {q.validUntil && <p className="mn-hint">{tl(T.valid)}: {when(q.validUntil, c.timeZone, lang)}</p>}
           {q.note && <p>{q.note}</p>}
           {c.nextStep === 'review_quote' && (
@@ -248,30 +224,28 @@ function CampaignDetail({ lang, api, id, onBack }: { lang: Lang; api: Api; id: s
         </section>
       )}
 
-      <div className="mn-actions">
-        {(c.status === 'active' || c.status === 'scheduled') && <button type="button" className="mn-btn mn-btn-ghost" disabled={busy} onClick={() => act('pause', T.confirmPause)}>{tl(T.pause)}</button>}
-        {c.status === 'paused' && c.pausedByYou && <button type="button" className="mn-btn" disabled={busy} onClick={() => act('resume')}>{tl(T.resume)}</button>}
-        {c.status === 'changes_requested' && <button type="button" className="mn-btn" disabled={busy} onClick={() => act('resubmit')}>{tl(T.resubmit)}</button>}
-      </div>
+      <section className="sm-panel">
+        <h3>{tl(T.creatives)}</h3>
+        <ul className="mn-files">{(c.creatives as Json[]).map((cr) => (
+          <li key={cr.id} className={cr.issues.length || cr.review === 'rejected' ? 'bad' : 'good'}>
+            <div><a href={cr.url} target="_blank" rel="noopener noreferrer">{cr.filename}</a> <span className="mn-hint">{cr.width ? `${cr.width}×${cr.height} · ` : ''}{(cr.bytes / 1048576).toFixed(2)} MB</span></div>
+            <div><b>{cr.review === 'approved' ? tl(T.approved) : cr.review === 'rejected' ? tl(T.rejected) : tl(T.pending)}</b> <span className="mn-hint">· {cr.scan === 'clean' ? tl(T.scanned) : tl(T.scanPending)}</span>
+              {cr.issues.length > 0 && <ul><li><b>{tl(T.issues)}:</b></li>{cr.issues.map((i: string) => <li key={i}>{i}</li>)}</ul>}</div>
+            {cr.review !== 'approved' && <button type="button" className="mn-link" onClick={() => removeFile(cr.id)}>{tl(T.remove)}</button>}
+          </li>))}</ul>
+        <div className="mn-field"><label htmlFor="add">{tl(T.addFile)}</label>
+          <input id="add" type="file" multiple accept="image/png,image/jpeg,image/webp,video/mp4,application/pdf" disabled={busy} onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ''; void upload(picked); }} /></div>
 
-      <h3>{tl(T.creatives)}</h3>
-      <ul className="mn-files">{(c.creatives as Json[]).map((cr) => (
-        <li key={cr.id} className={cr.issues.length || cr.review === 'rejected' ? 'bad' : 'good'}>
-          <div><a href={cr.url} target="_blank" rel="noopener noreferrer">{cr.filename}</a> <span className="mn-hint">{cr.width ? `${cr.width}×${cr.height} · ` : ''}{(cr.bytes / 1048576).toFixed(2)} MB</span></div>
-          <div><b>{cr.review === 'approved' ? tl(T.approved) : cr.review === 'rejected' ? tl(T.rejected) : tl(T.pending)}</b> <span className="mn-hint">· {cr.scan === 'clean' ? tl(T.scanned) : tl(T.scanPending)}</span>
-            {cr.issues.length > 0 && <ul><li><b>{tl(T.issues)}:</b></li>{cr.issues.map((i: string) => <li key={i}>{i}</li>)}</ul>}</div>
-          {cr.review !== 'approved' && <button type="button" className="mn-link" onClick={() => removeFile(cr.id)}>{tl(T.remove)}</button>}
-        </li>))}</ul>
-      <div className="mn-field"><label htmlFor="add">{tl(T.addFile)}</label>
-        <input id="add" type="file" multiple accept="image/png,image/jpeg,image/webp,video/mp4,application/pdf" disabled={busy} onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ''; void upload(picked); }} /></div>
-
-      <h3>{tl(T.results)}</h3>
-      <dl className="mn-dl">
-        <div><dt>{tl(T.playbacks)}</dt><dd>{tier(m.verifiedPlaybacks)}</dd></div>
-        <div><dt>{tl(T.impressions)}</dt><dd>{tier(m.measuredImpressions)}</dd></div>
-        <div><dt>{tl(T.clicks)}</dt><dd>{tier(m.clicks)}</dd></div>
-      </dl>
-      <p className="mn-note">{tl(T.resultsNote)}</p>
+      </section>
+      <section className="sm-panel">
+        <h3>{tl(T.results)}</h3>
+        <dl className="mn-dl">
+          <div><dt>{tl(T.playbacks)}</dt><dd>{tier(m.verifiedPlaybacks)}</dd></div>
+          <div><dt>{tl(T.impressions)}</dt><dd>{tier(m.measuredImpressions)}</dd></div>
+          <div><dt>{tl(T.clicks)}</dt><dd>{tier(m.clicks)}</dd></div>
+        </dl>
+        <p className="mn-note">{tl(T.resultsNote)}</p>
+      </section>
       <div aria-live="polite">{msg && <p className="mn-error">{msg}</p>}</div>
     </div>
   );
@@ -317,38 +291,59 @@ function PlacementCard({ lang, api, p, onChanged }: { lang: Lang; api: Api; p: J
   );
 }
 
-function Partner({ lang, api, partnerId }: { lang: Lang; api: Api; partnerId: string }) {
+function Partner({ lang, api, partnerId, name }: { lang: Lang; api: Api; partnerId: string; name?: string }) {
   const tl = (d: Dict) => localized(d, lang);
   const [o, setO] = useState<Json | null>(null);
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0,7));
   const load = useCallback(async () => { const r = await api(`partner/${partnerId}`); if (r.ok) setO(r.json); }, [api, partnerId]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
   if (!o) return <p className="mn-hint">…</p>;
+  const [applicationLabel, emptyDevicesLabel] = {
+    en: ['Partner application', 'No devices registered yet.'],
+    es: ['Solicitud de socio', 'Aún no hay dispositivos registrados.'],
+    nl: ['Partneraanvraag', 'Er zijn nog geen apparaten geregistreerd.'],
+    fr: ['Demande de partenariat', 'Aucun appareil enregistré pour le moment.'],
+    de: ['Partnerantrag', 'Bisher sind keine Geräte registriert.'],
+    pt: ['Pedido de parceria', 'Ainda não há dispositivos registados.'],
+    ar: ['طلب شراكة', 'لا توجد أجهزة مسجّلة بعد.'],
+  }[lang];
   const s = o.statement as Json;
   const balances = s.byCurrency as Json[];
   return (
-    <div>
-      <h2>{tl(T.overview)}</h2>
-      {(o.placements as Json[]).length === 0 ? <p>{tl(T.noPlacementsYet)}</p> : (
+    <div className="sm-partner">
+      <section>
+        <div className="sm-section-head">
+          <div>{name && <p className="sm-partner-name">{name}</p>}<h2>{tl(T.overview)}</h2></div>
+          <a className="mn-btn mn-btn-ghost" href={mnWorkspacePath(lang, 'partners')}>{applicationLabel}</a>
+        </div>
+      {(o.placements as Json[]).length === 0 ? <p className="sm-empty">{tl(T.noPlacementsYet)}</p> : (
         <ul className="mn-grid">{(o.placements as Json[]).map((p) => <PlacementCard key={p.id} lang={lang} api={api} p={{ ...p, partnerId }} onChanged={load} />)}</ul>
       )}
-      <h2>{tl(T.devices)}</h2>
-      <ul>{(o.devices as Json[]).map((d) => <li key={d.id}>{d.name} — <span className={`mn-badge mn-badge-${d.online ? 'available' : 'temporarily_unavailable'}`}><span className="mn-dot" aria-hidden="true" />{d.online ? tl(T.online) : tl(T.offline)}</span> <span className="mn-hint">{tl(T.lastSeen)}: {d.lastSeenAt ? when(d.lastSeenAt, 'UTC', lang) + ' UTC' : tl(T.never_)}</span></li>)}</ul>
-      <h2>{tl(T.statement)}</h2>
-      <label>{copyFor(lang, 'Statement month (UTC)', 'Mes del extracto (UTC)')} <input type="month" value={month} onChange={event=>setMonth(event.target.value)} /></label>
-      {month && <a href={`/api/media-network/portal/partner/${partnerId}/v1/statements/${month}`} download>{copyFor(lang, 'Download monthly statement', 'Descargar extracto mensual')}</a>}
-      {balances.filter(b => b.pendingMinor !== 0).map(b => <p key={b.currency}>{copyFor(lang, 'Pending delivery verification', 'Pendiente de verificar la entrega')} · {money(b.pendingMinor, b.currency, lang)}</p>)}
-      {(s.lines as Json[]).length === 0 ? <p>{tl(T.noLines)}</p> : (
-        <table className="mn-table"><thead><tr><th>{tl(T.basis)}</th><th>{tl(T.share)}</th><th>{tl(T.yourTotal)}</th></tr></thead>
-          <tbody>{(s.lines as Json[]).map((l, i) => <tr key={i}><td>{money(l.invoiceCents, l.currency, lang)}</td><td>{l.partnerSharePct}%</td><td>{money(l.partnerCents, l.currency, lang)}</td></tr>)}</tbody>
-          <tfoot>{balances.map(b => <tr key={b.currency}><th colSpan={2} scope="row">{tl(T.yourTotal)} ({b.currency})</th><td><strong>{money(b.periodEarnedMinor, b.currency, lang)}</strong></td></tr>)}</tfoot></table>
-      )}
-      <dl className="mn-dl">
-        <div><dt>{tl(T.estimated)}</dt><dd>{s.measurement.estimatedAudience}</dd></div>
-        <div><dt>{tl(T.impressions)}</dt><dd>{s.measurement.measuredImpressions}</dd></div>
-        <div><dt>{tl(T.playbacks)}</dt><dd>{s.measurement.verifiedPlaybacks}</dd></div>
-      </dl>
-      <p className="mn-note">{s.note}</p>
+      </section>
+      <section className="sm-panel">
+        <h2>{tl(T.devices)}</h2>
+        {!o.devices.length && <p>{emptyDevicesLabel}</p>}
+        <ul className="sm-device-list">{(o.devices as Json[]).map((d) => <li key={d.id}>{d.name} — <span className={`mn-badge mn-badge-${d.online ? 'available' : 'temporarily_unavailable'}`}><span className="mn-dot" aria-hidden="true" />{d.online ? tl(T.online) : tl(T.offline)}</span> <span className="mn-hint">{tl(T.lastSeen)}: {d.lastSeenAt ? when(d.lastSeenAt, 'UTC', lang) + ' UTC' : tl(T.never_)}</span></li>)}</ul>
+      </section>
+      <section className="sm-panel">
+        <h2>{tl(T.statement)}</h2>
+        <div className="sm-statement-tools">
+        <label>{copyFor(lang, 'Statement month (UTC)', 'Mes del extracto (UTC)')} <input type="month" value={month} onChange={event=>setMonth(event.target.value)} /></label>
+        {month && <a href={`/api/media-network/portal/partner/${partnerId}/v1/statements/${month}`} download>{copyFor(lang, 'Download monthly statement', 'Descargar extracto mensual')}</a>}
+        </div>
+        {balances.filter(b => b.pendingMinor !== 0).map(b => <p key={b.currency}>{copyFor(lang, 'Pending delivery verification', 'Pendiente de verificar la entrega')} · {money(b.pendingMinor, b.currency, lang)}</p>)}
+        {(s.lines as Json[]).length === 0 ? <p>{tl(T.noLines)}</p> : (
+          <div className="sm-table-scroll"><table className="mn-table"><thead><tr><th>{tl(T.basis)}</th><th>{tl(T.share)}</th><th>{tl(T.yourTotal)}</th></tr></thead>
+            <tbody>{(s.lines as Json[]).map((l, i) => <tr key={i}><td>{money(l.invoiceCents, l.currency, lang)}</td><td>{l.partnerSharePct}%</td><td>{money(l.partnerCents, l.currency, lang)}</td></tr>)}</tbody>
+            <tfoot>{balances.map(b => <tr key={b.currency}><th colSpan={2} scope="row">{tl(T.yourTotal)} ({b.currency})</th><td><strong>{money(b.periodEarnedMinor, b.currency, lang)}</strong></td></tr>)}</tfoot></table></div>
+        )}
+        <dl className="mn-dl">
+          <div><dt>{tl(T.estimated)}</dt><dd>{s.measurement.estimatedAudience}</dd></div>
+          <div><dt>{tl(T.impressions)}</dt><dd>{s.measurement.measuredImpressions}</dd></div>
+          <div><dt>{tl(T.playbacks)}</dt><dd>{s.measurement.verifiedPlaybacks}</dd></div>
+        </dl>
+        <p className="mn-note">{s.note}</p>
+      </section>
     </div>
   );
 }

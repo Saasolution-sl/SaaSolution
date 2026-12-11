@@ -5,5 +5,5 @@ import nextTypeScript from 'eslint-config-next/typescript';
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
-  globalIgnores(['.next/**', '.next-stale-edge/**', 'node_modules/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', '.media-workspace/**', '.data/**', '.next-stale-edge/**', 'node_modules/**', 'next-env.d.ts']),
 ]);

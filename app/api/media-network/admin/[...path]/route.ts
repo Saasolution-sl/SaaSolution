@@ -49,7 +49,7 @@ async function notifyAdvertiser(campaignId: string, en: string, es: string) {
     const c = await read((tx) => tx.get('campaigns', campaignId));
     if (!c?.emailVerified) return;
     const url = `${publicBase()}/media-network/portal`;
-    await sendMail({ to: c.resumeEmail, subject: `SaaSolution Media Network — ${en}`, text: `${en}\n${es}\n\n${url}\n\nSaaSolutions SL, Ceuta, Spain` });
+    await sendMail({ to: c.resumeEmail, subject: `SaaSolution Media Network — ${en}`, text: `${en}\n${es}\n\n${url}\n\nSaaSolution SL, Ceuta, Spain` });
   } catch { /* the portal shows the new state regardless */ }
 }
 

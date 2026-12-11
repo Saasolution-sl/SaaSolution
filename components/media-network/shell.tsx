@@ -28,7 +28,7 @@ export function MediaShell({ lang, page, crumbs, children, structured }: { lang:
     <div className={`mn ${sans.variable} ${mono.variable} ${display.variable}`} lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} data-i18n-skip>
       <a className="mn-skip" href="#main">{t(c.nav.skip, lang)}</a>
       <header className="mn-header">
-        <Link href="/" className="mn-brand" aria-label="SaaSolutions SL">SaaSolutions <sup>SL</sup></Link>
+        <Link href="/" className="mn-brand" aria-label="SaaSolution SL">SaaSolution <sup>SL</sup></Link>
         <Link href={mnPath(lang, 'landing')} className="mn-product">{brand.name}</Link>
         <nav aria-label={t(c.nav.main, lang)} className="mn-nav">
           <Link href={mnPath(lang, 'advertise')} aria-current={page === 'advertise' ? 'page' : undefined}>{t(c.nav.advertise, lang)}</Link>

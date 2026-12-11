@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import nodemailer from 'nodemailer';
+import { siteMailer, siteInbox } from '@/lib/site-mail';
 import {
   downloadForPlatform,
   edgeBetaApplicationSchema,
@@ -76,7 +76,7 @@ function hasTrustedOrigin(request: Request) {
     const originUrl = new URL(origin);
     const requestHost = request.headers.get('host');
     return originUrl.protocol === 'https:' && ['saasolution.es', 'www.saasolution.es'].includes(originUrl.hostname)
-      || originUrl.protocol === 'http:' && ['127.0.0.1:4173', 'localhost:4173'].includes(originUrl.host)
+      || process.env.NODE_ENV !== 'production' && originUrl.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(originUrl.hostname) && originUrl.host === requestHost
       || Boolean(requestHost && originUrl.host === requestHost && originUrl.protocol === 'https:');
   } catch {
     return false;
@@ -122,28 +122,12 @@ function applicationSummary(application: EdgeBetaApplication, id: string, outcom
 }
 
 function configuration() {
-  const host = process.env.EDGE_BETA_SMTP_HOST;
-  const port = Number(process.env.EDGE_BETA_SMTP_PORT || '587');
-  const user = process.env.EDGE_BETA_SMTP_USER;
-  const pass = process.env.EDGE_BETA_SMTP_PASSWORD;
-  const from = process.env.EDGE_BETA_FROM_EMAIL;
-  const applicationsTo = process.env.EDGE_BETA_APPLICATION_EMAIL;
-  if (!host || !Number.isInteger(port) || !user || !pass || !from || !applicationsTo) {
-    throw new Error('Beta email delivery is not configured.');
-  }
-  return { host, port, user, pass, from, applicationsTo };
+  return { from: process.env.EDGE_BETA_FROM_EMAIL, applicationsTo: process.env.EDGE_BETA_APPLICATION_EMAIL || siteInbox() };
 }
 
 async function deliverApplication(application: EdgeBetaApplication, id: string, outcome: EdgeBetaOutcome) {
   const config = configuration();
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.port === 465,
-    requireTLS: config.port !== 465,
-    auth: { user: config.user, pass: config.pass },
-    tls: { minVersion: 'TLSv1.2' },
-  });
+  const transporter = siteMailer('EDGE_BETA');
   const rows = applicationSummary(application, id, outcome);
   const download = outcome === 'instant-access' ? downloadForPlatform(application.platform) : null;
   const downloadHref = download ? `${edgeBetaRelease.base}/${download.file}` : undefined;
@@ -222,7 +206,7 @@ export async function POST(request: Request) {
     return json({
       applicationId: id,
       outcome,
-      message: `${outcomeCopy(outcome)}${delivery.applicantEmailDelivered ? '' : ' Your application is saved, but the confirmation email is delayed.'}`,
+      message: `${outcomeCopy(outcome)}${delivery.applicantEmailDelivered ? '' : ' Your application reached our team, but the confirmation email could not be delivered.'}`,
       download: delivery.download && delivery.downloadHref ? {
         href: delivery.downloadHref,
         label: delivery.download.label,

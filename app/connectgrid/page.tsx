@@ -1,8 +1,9 @@
+import { CompanyHeader } from '@/components/site/company-header';
+import { BOOKING_URL } from '@/lib/booking';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Activity, Blocks, Bot, Building2, ChartNoAxesCombined, Check, DatabaseZap, FileCheck2, Fingerprint, Globe2, Landmark, Network, ScrollText, ShieldCheck, Workflow } from 'lucide-react';
-import { DriveLanguageSwitcher } from '../i18n/language-provider';
 import { ConnectGridContactForm } from './contact-form';
 import styles from './page.module.css';
 
@@ -29,10 +30,11 @@ const capabilities = [
 export default function ConnectGridPage() {
   return (
     <main className={styles.page}>
+      <CompanyHeader />
       <header className={styles.nav}>
-        <Link className={styles.brand} href="/">SaaSolutions <sup>SL</sup></Link>
+        <Link className={styles.brand} href="/connectgrid">ConnectGrid</Link>
         <nav aria-label="ConnectGrid navigation"><a href="#products">Products</a><a href="#core">Core</a><a href="#infrastructure">Infrastructure</a><a href="#contact">Contact</a></nav>
-        <DriveLanguageSwitcher />
+
       </header>
 
       <section className={styles.hero}>
@@ -41,7 +43,7 @@ export default function ConnectGridPage() {
           <p className={styles.eyebrow}>SaaSolution ConnectGrid</p>
           <h1>Connect Everything.<br />Control Your Data.<br /><em>Automate Your Future.</em></h1>
           <p className={styles.lede}>SaaSolution ConnectGrid is a modular integration platform designed to help public institutions and commercial organizations connect systems, streamline workflows, and build more interoperable digital infrastructure.</p>
-          <div className={styles.heroActions}><a className={styles.primaryButton} href="#contact">Request a Consultation</a><a className={styles.secondaryButton} href="#products">Explore ConnectGrid</a></div>
+          <div className={styles.heroActions}><a className={styles.primaryButton} href={BOOKING_URL}>Request a Consultation</a><a className={styles.secondaryButton} href="#products">Explore ConnectGrid</a></div>
         </div>
         <NetworkVisual />
       </section>
@@ -97,7 +99,7 @@ export default function ConnectGridPage() {
       <footer className={styles.footer}>
         <div><b>SaaSolutions</b><p>Practical software for international markets.</p></div>
         <nav aria-label="ConnectGrid footer navigation"><Link href="/">Home</Link><a href="#products">Products</a><a href="#core">ConnectGrid Core</a><Link href="/privacy">Privacy</Link><a href="mailto:hello@saasolution.es">Contact</a></nav>
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
       </footer>
     </main>
   );

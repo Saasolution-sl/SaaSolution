@@ -1,6 +1,7 @@
+import Link from 'next/link';
+import { CompanyHeader } from '@/components/site/company-header';
 import type { ReactNode } from 'react';
 import Image from 'next/image';
-import { DriveLanguageSwitcher } from '../i18n/language-provider';
 
 function LegalBrand() {
   return (
@@ -14,13 +15,10 @@ function LegalBrand() {
 export default function LegalShell({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (
     <main className="legal-shell">
-      <header className="legal-header">
-        <a href="/drive"><LegalBrand /></a>
-        <div className="legal-header-actions"><DriveLanguageSwitcher compact /><a href="/drive">Back to Drive <span>↗</span></a></div>
-      </header>
+      <CompanyHeader />
       <article className="legal-document">
         <div className="legal-title">
-          <p>App legal · SaaSolutions SL</p>
+          <p>App legal · SaaSolution SL</p>
           <h1>{title}</h1>
           <div><span>{intro}</span><small>Last updated: 25 August 2026</small></div>
         </div>
@@ -29,8 +27,8 @@ export default function LegalShell({ title, intro, children }: { title: string; 
       </article>
       <footer className="legal-footer">
         <LegalBrand />
-        <div><a href="/drive/privacy">Privacy Policy</a><a href="/drive/terms">Terms &amp; Conditions</a><a href="mailto:hello@saasolution.es">Contact</a></div>
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <div><Link href="/drive/privacy" prefetch={false}>Privacy Policy</Link><Link href="/drive/terms" prefetch={false}>Terms &amp; Conditions</Link><a href="mailto:hello@saasolution.es">Contact</a></div>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
       </footer>
     </main>
   );

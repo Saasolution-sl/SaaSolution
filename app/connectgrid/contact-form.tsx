@@ -1,33 +1,48 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 import styles from './page.module.css';
 
 const contactEmail = 'hello@saasolution.es';
 
 export function ConnectGridContactForm() {
-  function prepareInquiry(event: FormEvent<HTMLFormElement>) {
+  const [startedAt] = useState(() => Date.now());
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+  async function prepareInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const subject = `ConnectGrid ${data.get('interest') ?? 'consultation'} — ${data.get('organization') ?? 'organization'}`;
-    const body = [
-      `Full name: ${data.get('fullName') ?? ''}`,
-      `Organization: ${data.get('organization') ?? ''}`,
-      `Country: ${data.get('country') ?? ''}`,
-      `Business email: ${data.get('email') ?? ''}`,
-      `Organization type: ${data.get('organizationType') ?? ''}`,
-      `Interest: ${data.get('interest') ?? ''}`,
-      '',
-      'Integration needs or project description:',
-      String(data.get('projectDescription') ?? ''),
-    ].join('\n');
-
-    window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (status === 'sending') return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setStatus('sending');
+    setMessage('');
+    try {
+      const response = await fetch('/api/consultation', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: data.get('fullName'), organization: data.get('organization'),
+          country: data.get('country'), email: data.get('email'),
+          organizationType: data.get('organizationType') === 'Public Sector' ? 'public' : 'private',
+          service: 'ai', language: 'en', privacyAccepted: data.get('consent') === 'on',
+          message: '[ConnectGrid · ' + data.get('interest') + '] ' + data.get('projectDescription'),
+          website: data.get('website'), startedAt,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error === 'stale' ? 'Please spend a few seconds completing the form, or reload it if it has expired.' : 'Your inquiry could not be sent. Please check your answers and try again, or email us directly.');
+      setStatus('sent');
+      setMessage('Your inquiry reached our team. Reference: ' + result.reference + (result.acknowledged === false ? '. We could not deliver your confirmation email; keep this reference.' : '. A confirmation has been sent to your email.'));
+      form.reset();
+    } catch (error) {
+      setStatus('error');
+      setMessage(error instanceof Error ? error.message : 'Unable to send. Please try again.');
+    }
   }
 
   return (
     <form className={styles.form} onSubmit={prepareInquiry}>
+      <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <div className={styles.fieldGrid}>
         <Field label="Full name" name="fullName" placeholder="Your full name" />
         <Field label="Organization" name="organization" placeholder="Organization name" />
@@ -37,7 +52,7 @@ export function ConnectGridContactForm() {
       <ChoiceGroup label="Organization type" name="organizationType" options={['Public Sector', 'Commercial']} />
       <label className={styles.field} htmlFor="connectgrid-project">
         <span>Integration needs or project description</span>
-        <textarea id="connectgrid-project" name="projectDescription" placeholder="Which systems, workflows, or organizations need to connect?" required />
+        <textarea id="connectgrid-project" name="projectDescription" placeholder="Which systems, workflows, or organizations need to connect?" minLength={10} maxLength={1900} required />
       </label>
       <ChoiceGroup label="Interest" name="interest" options={['Consultation', 'Pilot', 'Partnership']} />
       <label className={styles.consent}>
@@ -45,9 +60,10 @@ export function ConnectGridContactForm() {
         <span>I agree that SaaSolution may use these details to respond to this inquiry. Read our <Link href="/privacy">privacy policy</Link>.</span>
       </label>
       <div className={styles.submitRow}>
-        <p>Submitting opens a pre-filled email in your mail app. This page does not store your information.</p>
-        <button type="submit">Prepare inquiry</button>
+        <p>Your inquiry is delivered securely to our team by email. This form does not create an account.</p>
+        <button type="submit" disabled={status === 'sending' || status === 'sent'}>{status === 'sending' ? 'Sending…' : status === 'sent' ? 'Inquiry sent' : 'Send inquiry'}</button>
       </div>
+      <p role="status" aria-live="polite">{message}</p>
       <a className={styles.emailFallback} href={`mailto:${contactEmail}`}>Or email {contactEmail} directly</a>
     </form>
   );

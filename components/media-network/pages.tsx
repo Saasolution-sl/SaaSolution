@@ -2,14 +2,12 @@ import Link from 'next/link';
 import { channelByKey, industryLabels } from '@/lib/media-network/catalog';
 import { brand, c, t } from '@/lib/media-network/content';
 import { allChannelStatuses, channelDirectory } from '@/lib/media-network/inventory';
-import { mnPath, type Lang } from '@/lib/media-network/routes';
+import { mnWorkspacePath, type Lang } from '@/lib/media-network/routes';
 import { read } from '@/lib/media-network/store';
 import { channelAction, partnerIndustries, statusLabels, type AvailabilityStatus, type ChannelKey } from '@/lib/media-network/types';
 import { ChannelVisual } from './visuals';
-import { CampaignWizard } from './campaign-wizard';
-import { PartnerForm } from './partner-form';
-import { InterestForm } from './small-forms';
-import { LandingPage } from './landing/landing';
+import { PrivateTool } from './private-tool';
+import { channelKeys } from '@/lib/media-network/types';
 
 /** Live channel availability (60 s cache, refreshed immediately when an administrator changes a channel). */
 export const getStatuses = () => read((tx) => allChannelStatuses(tx));
@@ -18,11 +16,7 @@ export function StatusBadge({ status, lang }: { status: AvailabilityStatus; lang
   return <span className={`mn-badge mn-badge-${status}`}><span aria-hidden="true" className="mn-dot" />{t(statusLabels[status], lang)}</span>;
 }
 
-export async function Landing({ lang }: { lang: Lang }) {
-  return <LandingPage lang={lang} statuses={await getStatuses()} />;
-}
-
-export async function Advertise({ lang }: { lang: Lang }) {
+export async function Advertise({ lang, email }: { lang: Lang; email?: string }) {
   const {statuses,choices}=await read(tx=>({statuses:allChannelStatuses(tx),choices:channelDirectory(tx)}));
   return (
     <>
@@ -30,12 +24,13 @@ export async function Advertise({ lang }: { lang: Lang }) {
         <h1>{t(c.advertise.h1, lang)}</h1>
         <p className="mn-lead">{t(c.advertise.lead, lang)}</p>
       </section>
-      <CampaignWizard lang={lang} statuses={statuses} choices={choices}/>
+      <PrivateTool tool="advertise" inputs={{lang, statuses, choices, email}} error={t({en:'Please sign in again.', es:'Vuelva a iniciar sesión.'},lang)} />
+      <nav className="mn-actions" aria-label={t(c.nav.channels,lang)}>{channelKeys.map(key => <Link key={key} href={mnWorkspacePath(lang,key)}>{t(channelByKey(key)!.name,lang)}</Link>)}</nav>
     </>
   );
 }
 
-export function Partners({ lang }: { lang: Lang }) {
+export function Partners({ lang, email }: { lang: Lang; email?: string }) {
   return (
     <>
       <section className="mn-hero mn-hero-compact">
@@ -48,7 +43,7 @@ export function Partners({ lang }: { lang: Lang }) {
         <p>{t(c.partners.demoText, lang)}</p>
         <a className="mn-btn mn-btn-ghost" href={brand.scheduling} target="_blank" rel="noopener noreferrer">{t(c.partners.demoCta, lang)} <span aria-hidden="true">↗</span></a>
       </section>
-      <PartnerForm lang={lang} industries={partnerIndustries.map((k) => ({ key: k, label: t(industryLabels[k], lang) }))} />
+      <PrivateTool tool="partners" inputs={{lang, email, industries:partnerIndustries.map(k => ({key:k,label:t(industryLabels[k],lang)}))}} error={t({en:'Please sign in again.',es:'Vuelva a iniciar sesión.'},lang)} />
     </>
   );
 }
@@ -68,9 +63,9 @@ export async function ChannelPage({ lang, channel }: { lang: Lang; channel: Chan
           <h1>{t(ch.name, lang)}</h1>
           <p className="mn-lead">{t(ch.description, lang)}</p>
           <div className="mn-actions">
-            {action === 'campaign' && <Link className="mn-btn" href={`${mnPath(lang, 'advertise')}?channel=${channel}`}>{t(c.channel.advertise, lang)} →</Link>}
-            {action === 'quotation' && <Link className="mn-btn" href={`${mnPath(lang, 'advertise')}?channel=${channel}`}>{t(c.channel.quote, lang)} →</Link>}
-            <Link className="mn-btn mn-btn-ghost" href={`${mnPath(lang, 'partners')}?industry=${ch.partnerIndustry}`}>{t(c.channel.partner, lang)}</Link>
+            {action === 'campaign' && <Link className="mn-btn" href={`${mnWorkspacePath(lang, 'advertise')}?channel=${channel}`}>{t(c.channel.advertise, lang)} →</Link>}
+            {action === 'quotation' && <Link className="mn-btn" href={`${mnWorkspacePath(lang, 'advertise')}?channel=${channel}`}>{t(c.channel.quote, lang)} →</Link>}
+            <Link className="mn-btn mn-btn-ghost" href={`${mnWorkspacePath(lang, 'partners')}?industry=${ch.partnerIndustry}`}>{t(c.channel.partner, lang)}</Link>
           </div>
         </div>
         <figure>
@@ -102,7 +97,7 @@ export async function ChannelPage({ lang, channel }: { lang: Lang; channel: Chan
         <section className="mn-section mn-interest" aria-labelledby="interest-h">
           <h2 id="interest-h">{t(c.channel.interestTitle, lang)}</h2>
           <p className="mn-lead-sm">{t(c.channel.interestText, lang)}</p>
-          <InterestForm channel={channel} lang={lang} />
+          <PrivateTool tool="interest" inputs={{channel,lang}} error={t({en:'Please sign in again.',es:'Vuelva a iniciar sesión.'},lang)} />
         </section>
       )}
       {action === 'none' && <p className="mn-callout" role="status">{t(c.channel.closed, lang)}</p>}

@@ -4,7 +4,11 @@
 .cx-skip { position:absolute; inset-inline-start:-9999px; top:8px; background:var(--ink); color:#fff; padding:10px 16px; z-index:50; border-radius:6px; }
 .cx-skip:focus { inset-inline-start:8px; }
 .cx-header { width:min(1200px,calc(100% - 40px)); margin:0 auto; padding:18px 0; display:flex; align-items:center; gap:24px; flex-wrap:wrap; border-bottom:1px solid var(--cx-line); }
-.cx-brand { font-size:21px; font-weight:900; letter-spacing:-.05em; }
+.cx-brand { display:inline-flex; align-items:center; gap:10px; flex-shrink:0; max-width:100%; min-height:40px; color:var(--ink); font-size:21px; font-weight:700; letter-spacing:-.05em; line-height:1.2; }
+.cx-brand-mark { width:30px; height:30px; flex-shrink:0; color:var(--deep); }
+.cx-brand-name { white-space:nowrap; }
+.cx-brand-name>span { color:var(--cx-muted); font-weight:400; }
+@media(max-width:380px) { .cx-brand { font-size:19px; gap:8px; }.cx-brand-mark { width:27px; height:27px; } }
 .cx-brand sup { color:#2759ff; font-size:8px; margin-left:3px; vertical-align:top; }
 .cx-nav { display:flex; gap:22px; flex-wrap:wrap; font-size:14px; font-weight:700; margin-right:auto; }
 .cx-nav a { padding:6px 0; border-bottom:2px solid transparent; }

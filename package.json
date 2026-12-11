@@ -7,9 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test lib/health-check/scoring.test.ts lib/media-network/media-network.test.ts lib/media-network/marketplace.test.ts",
+    "test": "node --test lib/health-check/scoring.test.ts lib/media-network/media-network.test.ts lib/media-network/marketplace.test.ts lib/site-mail.test.ts",
     "test:postgres": "node scripts/run-test-postgres.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prebuild": "node scripts/build-media-workspace.mjs",
+    "predev": "node scripts/build-media-workspace.mjs",
+    "release:check": "node --env-file-if-exists=.env.local scripts/release-check.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -38,6 +41,7 @@
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.5.0",
     "axe-core": "^4.11.4",
+    "esbuild": "^0.27.2",
     "eslint": "^9.39.4",
     "postcss": "^8.5.14",
     "tailwindcss": "^4.3.0",

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import nodemailer from 'nodemailer';
+import { siteMailer, siteInbox } from '@/lib/site-mail';
 import { consultationSchema, fieldErrors, type ConsultationRequest } from '@/lib/consultation';
 
 export const runtime = 'nodejs';
@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
  *    NOTE: the rate limiter is in-memory (per server instance), like the existing
  *    Drive Edge beta endpoint. On multi-instance/serverless hosting, add an edge
  *    or WAF rate limit as defence in depth.
- *  - Delivery: SMTP via nodemailer. Nothing is stored by this site; the inquiry
+ *  - Delivery: explicit SMTP or the shared authenticated mail workflow. Nothing is stored by this site; the inquiry
  *    exists only in the team mailbox. Inquiry contents are never logged.
  */
 const MAX_BODY_BYTES = 16 * 1024;
@@ -74,27 +74,12 @@ function hasTrustedOrigin(request: Request) {
 }
 
 function configuration() {
-  const host = process.env.CONSULTATION_SMTP_HOST;
-  const port = Number(process.env.CONSULTATION_SMTP_PORT || '587');
-  const user = process.env.CONSULTATION_SMTP_USER;
-  const pass = process.env.CONSULTATION_SMTP_PASSWORD;
-  const from = process.env.CONSULTATION_FROM_EMAIL;
-  // hello@saasolution.es is the contact address already published on the site.
-  const to = process.env.CONSULTATION_TO_EMAIL || 'hello@saasolution.es';
-  if (!host || !Number.isInteger(port) || !user || !pass || !from) throw new Error('Consultation email delivery is not configured.');
-  return { host, port, user, pass, from, to };
+  return { from: process.env.CONSULTATION_FROM_EMAIL, to: process.env.CONSULTATION_TO_EMAIL || siteInbox() };
 }
 
 async function deliver(data: ConsultationRequest, id: string) {
   const config = configuration();
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.port === 465,
-    requireTLS: config.port !== 465,
-    auth: { user: config.user, pass: config.pass },
-    tls: { minVersion: 'TLSv1.2' },
-  });
+  const transporter = siteMailer('CONSULTATION');
   const includeSummary = data.attachSummary === true && Boolean(data.summary);
   const rows: [string, string][] = [
     ['Reference', id],
@@ -132,8 +117,8 @@ async function deliver(data: ConsultationRequest, id: string) {
       replyTo: config.to,
       subject: es ? `Hemos recibido su consulta (${id})` : `We have received your enquiry (${id})`,
       text: es
-        ? `Hola ${oneLine(data.fullName)},\n\nHemos recibido su solicitud (referencia ${id}). Nuestro equipo la revisará y le responderá para concertar una primera conversación.\n\nSu mensaje se ha enviado únicamente por correo electrónico a SaaSolution; no se almacena en este sitio web. Puede solicitar el acceso, la rectificación o la supresión de sus datos escribiendo a ${config.to}.\n\nSaaSolutions SL`
-        : `Hello ${oneLine(data.fullName)},\n\nWe have received your request (reference ${id}). Our team will review it and reply to arrange an initial conversation.\n\nYour message was sent to SaaSolution by email only; it is not stored on this website. You can ask for access, correction or deletion of your data by writing to ${config.to}.\n\nSaaSolutions SL`,
+        ? `Hola ${oneLine(data.fullName)},\n\nHemos recibido su solicitud (referencia ${id}). Nuestro equipo la revisará y le responderá para concertar una primera conversación.\n\nSu mensaje se ha enviado únicamente por correo electrónico a SaaSolution; no se almacena en este sitio web. Puede solicitar el acceso, la rectificación o la supresión de sus datos escribiendo a ${config.to}.\n\nSaaSolution SL`
+        : `Hello ${oneLine(data.fullName)},\n\nWe have received your request (reference ${id}). Our team will review it and reply to arrange an initial conversation.\n\nYour message was sent to SaaSolution by email only; it is not stored on this website. You can ask for access, correction or deletion of your data by writing to ${config.to}.\n\nSaaSolution SL`,
     });
   } catch {
     acknowledged = false;

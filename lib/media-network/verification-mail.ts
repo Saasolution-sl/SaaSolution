@@ -13,5 +13,5 @@ const messages = {
 export function verificationMail(lang: Lang, code: string, purpose: 'sign-in' | 'verification') {
   const [login, verify, instructions] = messages[lang];
   const heading = purpose === 'sign-in' ? login : verify;
-  return {subject: heading + ' — SaaSolution Media Network', text: heading + ': ' + code + '\n\n' + instructions + '\n\nSaaSolutions SL, Ceuta'};
+  return {subject: heading + ' — SaaSolution Media Network', text: heading + ': ' + code + '\n\n' + instructions + '\n\nSaaSolution SL, Ceuta'};
 }

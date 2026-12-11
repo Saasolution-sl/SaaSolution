@@ -1,3 +1,4 @@
+import { BOOKING_URL } from '@/lib/booking';
 import type { Lang } from '@/lib/health-check/questions';
 import { pathFor, type PageKey } from '@/lib/consulting/routes';
 import {
@@ -12,7 +13,7 @@ export function Cta({ lang, page = 'contact', label, location, secondary, classN
 }) {
   return (
     <TrackedLink
-      href={pathFor(lang, page)}
+      href={page === 'contact' ? BOOKING_URL : pathFor(lang, page)}
       event="cta_click"
       props={{ cta: page, location }}
       className={`cx-btn${secondary ? ' cx-btn-secondary' : ''}${className ? ` ${className}` : ''}`}
@@ -33,7 +34,7 @@ export function CtaBand({ lang, heading, text, label, location, page = 'contact'
         <Cta lang={lang} page={page} label={label} location={location} />
         {withHealth && <Cta lang={lang} page="healthcheck" location={`${location}-health`} secondary />}
       </div>
-      <p className="cx-note cx-band-book"><TrackedLink href={`${pathFor(lang, 'contact')}#booking`} event="booking_click" props={{ location }}>{tr(ui.booking.link, lang)} →</TrackedLink></p>
+      <p className="cx-note cx-band-book"><TrackedLink href={BOOKING_URL} event="booking_click" props={{ location }}>{tr(ui.booking.link, lang)} →</TrackedLink></p>
     </section>
   );
 }

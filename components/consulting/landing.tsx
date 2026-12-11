@@ -37,6 +37,15 @@ export function LandingPage({ lang }: { lang: Lang }) {
       </Section>
 
       <Section title={tr(landing.servicesHeading, lang)} id="services" tone="soft">
+        <ul className="cx-cards cx-cards-plain">
+          <li>
+            <h3>{lang === 'es' ? 'Consultoría Estratégica' : 'Strategic Consultancy'}</h3>
+            <p>{lang === 'es' ? 'Del planteamiento empresarial al software seguro: ingeniería a medida, sitios multilingües, ciberseguridad y continuidad técnica.' : 'From business direction to secure software: custom engineering, multilingual websites, cybersecurity and long-term technical care.'}</p>
+            <TrackedLink href={pathFor(lang, 'strategic')} event="service_engaged" props={{ service: 'strategic', location: 'landing' }}>
+              {lang === 'es' ? 'Conozca nuestro enfoque y proceso de entrega' : 'Explore our approach and delivery process'} →
+            </TrackedLink>
+          </li>
+        </ul>
         <ServiceCards lang={lang} location="landing" />
         <div className="cx-actions"><Cta lang={lang} location="after-services" /></div>
       </Section>

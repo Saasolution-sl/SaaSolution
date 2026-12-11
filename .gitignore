@@ -8,3 +8,7 @@ npm-debug.log*
 !.env.example
 tsconfig.tsbuildinfo
 .data/
+.media-workspace/
+
+.playwright-cli/
+output/playwright/

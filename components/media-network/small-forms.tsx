@@ -12,8 +12,8 @@ const s = {
   name: { en: 'Name (optional)', es: 'Nombre (opcional)' },
   company: { en: 'Company (optional)', es: 'Empresa (opcional)' },
   consent: {
-    en: 'I agree that SaaSolutions SL may email me about this channel only. I can withdraw at any time at hello@saasolution.es.',
-    es: 'Acepto que SaaSolutions SL me escriba únicamente sobre este canal. Puedo retirar mi consentimiento en cualquier momento en hello@saasolution.es.',
+    en: 'I agree that SaaSolution SL may email me about this channel only. I can withdraw at any time at hello@saasolution.es.',
+    es: 'Acepto que SaaSolution SL me escriba únicamente sobre este canal. Puedo retirar mi consentimiento en cualquier momento en hello@saasolution.es.',
   },
   send: { en: 'Register interest', es: 'Registrar interés' },
   sending: { en: 'Sending…', es: 'Enviando…' },

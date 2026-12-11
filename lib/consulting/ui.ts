@@ -70,13 +70,13 @@ export const ui = {
     language: { en: 'Preferred language', es: 'Idioma preferido' } as L,
     choose: { en: 'Select…', es: 'Seleccione…' } as L,
     privacy: {
-      en: 'I have read the privacy information below and agree that SaaSolutions SL may use these details to reply to my enquiry.',
-      es: 'He leído la información de privacidad que figura debajo y acepto que SaaSolutions SL utilice estos datos para responder a mi consulta.',
+      en: 'I have read the privacy information below and agree that SaaSolution SL may use these details to reply to my enquiry.',
+      es: 'He leído la información de privacidad que figura debajo y acepto que SaaSolution SL utilice estos datos para responder a mi consulta.',
     } as L,
     privacyTitle: { en: 'How we use your data', es: 'Cómo usamos sus datos' } as L,
     privacyText: {
-      en: 'Controller: SaaSolutions SL, Ceuta, Spain. Purpose: to reply to your enquiry and, if you proceed, to prepare a proposal. Legal basis: your consent and pre-contractual measures at your request. The form is sent to us by email and is not stored on this website; we keep your enquiry only as long as needed for that purpose and any follow-up. You may request access, correction, deletion or restriction at hello@saasolution.es, and you may complain to the Spanish Data Protection Agency (AEPD). See our Privacy page for details.',
-      es: 'Responsable: SaaSolutions SL, Ceuta, España. Finalidad: responder a su consulta y, si continúa, preparar una propuesta. Base jurídica: su consentimiento y la aplicación de medidas precontractuales a petición suya. El formulario se nos envía por correo electrónico y no se almacena en este sitio web; conservamos su consulta solo el tiempo necesario para esa finalidad y su seguimiento. Puede solicitar el acceso, la rectificación, la supresión o la limitación en hello@saasolution.es y presentar una reclamación ante la Agencia Española de Protección de Datos (AEPD). Consulte nuestra página de Privacidad.',
+      en: 'Controller: SaaSolution SL, Ceuta, Spain. Purpose: to reply to your enquiry and, if you proceed, to prepare a proposal. Legal basis: your consent and pre-contractual measures at your request. The form is sent to us by email and is not stored on this website; we keep your enquiry only as long as needed for that purpose and any follow-up. You may request access, correction, deletion or restriction at hello@saasolution.es, and you may complain to the Spanish Data Protection Agency (AEPD). See our Privacy page for details.',
+      es: 'Responsable: SaaSolution SL, Ceuta, España. Finalidad: responder a su consulta y, si continúa, preparar una propuesta. Base jurídica: su consentimiento y la aplicación de medidas precontractuales a petición suya. El formulario se nos envía por correo electrónico y no se almacena en este sitio web; conservamos su consulta solo el tiempo necesario para esa finalidad y su seguimiento. Puede solicitar el acceso, la rectificación, la supresión o la limitación en hello@saasolution.es y presentar una reclamación ante la Agencia Española de Protección de Datos (AEPD). Consulte nuestra página de Privacidad.',
     } as L,
     submit: { en: 'Send request', es: 'Enviar solicitud' } as L,
     sending: { en: 'Sending…', es: 'Enviando…' } as L,

@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 const products = [
   "Mithaq",
   "PriorityPlanR",
-  "Viyra",
   "First Line AI",
   "Smart NFC Guest Pass",
   "Delicious Fitness"

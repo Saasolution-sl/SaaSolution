@@ -3,7 +3,6 @@ import { statusCopy } from '@/lib/media-network/status-copy';
 import { mediaLocale } from '@/lib/media-network/routes';
 import { localized, copyFor } from '@/lib/media-network/localize';
 import {useEffect,useState} from 'react';
-import Image from 'next/image';
 import type {marketplaceView} from '@/lib/media-network/marketplace-report';
 import type {Lang} from '@/lib/media-network/routes';
 type View=NonNullable<ReturnType<typeof marketplaceView>>;
@@ -91,7 +90,10 @@ export function MarketplaceCheckout({lang,campaignId,market,creatives,reload}:Pr
        <p>{date(offer.start!,l.timeZone)} – {date(offer.end!,l.timeZone)} ({l.timeZone})</p>
        <p>{money(l.subtotal,offer.currency)} + {money(l.tax,offer.currency)} ({l.taxLabel})</p>
        <p>{t('Exact display preview','Vista previa exacta')} · {l.width} × {l.height}</p>
-       {offer.media.map(m=>{const cr=creatives.find(v=>v.id===m.id);return cr && <Image key={m.id} src={cr.url} alt={cr.filename} unoptimized width={l.width} height={l.height}
+       {offer.media.map(m=>{const cr=creatives.find(v=>v.id===m.id);
+         // The preview uses the existing signed media URL at its original dimensions.
+         // eslint-disable-next-line @next/next/no-img-element
+         return cr && <img key={m.id} src={cr.url} alt={cr.filename} width={l.width} height={l.height}
          style={{background:'black',width:'100%',height:'auto',maxWidth:480,aspectRatio:l.width+'/'+l.height,objectFit:'contain'}}/>;})}
        <p>{t('Policy','Política')} {l.policy} · {t('Terms','Condiciones')} {l.terms}</p>
        {l.cacheReceipts.length>0 && <p>{t('Device confirmed cached media','El dispositivo confirmó la descarga')} · {date(l.cacheReceipts[0].at,l.timeZone)}</p>}

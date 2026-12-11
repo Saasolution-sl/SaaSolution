@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './consulting.css';
-import './media-network.css';
-import './media-network-home.css';
 import { LanguageProvider } from './i18n/language-provider';
 
 export const metadata: Metadata = {
+  openGraph: { type: 'website', siteName: 'SaaSolution', images: ['/og.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og.png'] },
   metadataBase: new URL('https://saasolution.es'),
-  title: 'SaaSolutions SL — Company and product preview',
-  description: 'Local preview of the existing SaaSolutions company site and the separate SaaSolution Drive product landing page.',
+  title: 'SaaSolution — Software, consulting and digital media',
+  description: 'Software, independent IT consulting and digital media services from SaaSolution SL in Spain.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

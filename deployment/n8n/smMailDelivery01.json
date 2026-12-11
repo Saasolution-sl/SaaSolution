@@ -1,0 +1,107 @@
+{
+  "id": "smMailDelivery01",
+  "name": "SaaSolution Media · Verification and notifications",
+  "active": false,
+  "nodes": [
+    {
+      "id": "sm-in",
+      "name": "Authenticated mail request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "sm-mail-delivery",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "saasolution-media-mail",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "smMailWebhook01",
+          "name": "SaaSolution Media mail webhook"
+        }
+      }
+    },
+    {
+      "id": "sm-mail",
+      "name": "Deliver email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "SaaSolution Media <media-automation@saasolution.es>",
+        "toEmail": "={{ $json.body.to }}",
+        "subject": "={{ $json.body.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body.text }}",
+        "options": {
+          "replyTo": "={{ $json.body.replyTo || \"media-automation@saasolution.es\" }}",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "smMailSmtp01",
+          "name": "SaaSolution Media SMTP"
+        }
+      }
+    },
+    {
+      "id": "sm-ok",
+      "name": "Confirm delivery",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"delivered\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated mail request": {
+      "main": [
+        [
+          {
+            "node": "Deliver email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver email": {
+      "main": [
+        [
+          {
+            "node": "Confirm delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 60,
+    "timezone": "Europe/Amsterdam"
+  }
+}

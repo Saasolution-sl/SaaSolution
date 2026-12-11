@@ -47,17 +47,16 @@ const blobPath = (key: string) => {
   return join(uploadsDir(), key);
 };
 
-let cache: { file: string; data: Data } | undefined;
-let queue: Promise<unknown> = Promise.resolve();
+// Next can load the same store separately for page renders and API handlers.
+// Share the writer queue within this process and read the last committed file in each transaction.
+const processStore = process as NodeJS.Process & { mediaNetworkFileQueue?: Promise<unknown> };
 
 async function load(): Promise<Data> {
   const file = dbFile();
-  if (cache?.file === file) return cache.data;
   let data = emptyData();
   try { data = { ...data, ...JSON.parse(await readFile(file, 'utf8')) }; } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
   }
-  cache = { file, data };
   return data;
 }
 
@@ -71,25 +70,19 @@ async function persist(data: Data) {
 
 const jsonAdapter: Adapter = {
   run<T>(fn: (tx: Tx) => T | Promise<T>, write: boolean): Promise<T> {
-    const run = queue.then(async () => {
+    const run = (processStore.mediaNetworkFileQueue ?? Promise.resolve()).then(async () => {
       const data = await load();
-      const snapshot = write ? structuredClone(data) : undefined;
       const tx: Tx = {
         list: (name, where) => (Object.values(data[name]) as never[]).filter((r) => (where ? where(r) : true)),
         get: (name, id) => data[name][id] as never,
         put: (name, record) => { (data[name] as Record<string, unknown>)[record.id] = record; return record; },
         remove: (name, id) => { delete data[name][id]; },
       };
-      try {
-        const result = await fn(tx);
-        if (write) await persist(data);
-        return result;
-      } catch (e) {
-        if (snapshot) cache = { file: dbFile(), data: snapshot };
-        throw e;
-      }
+      const result = await fn(tx);
+      if (write) await persist(data);
+      return result;
     });
-    queue = run.catch(() => undefined);
+    processStore.mediaNetworkFileQueue = run.catch(() => undefined);
     return run;
   },
   async putBlob(key, data) {
@@ -128,7 +121,7 @@ export async function closeStorage() { await fromEnv?.close?.(); fromEnv = undef
 export const putBlob = (key: string, data: Buffer) => active().putBlob(key, data);
 export const getBlob = (key: string) => active().getBlob(key);
 
-export function resetCacheForTests() { cache = undefined; queue = Promise.resolve(); }
+export function resetCacheForTests() { processStore.mediaNetworkFileQueue = undefined; }
 
 export const nowIso = () => new Date().toISOString();
 export function base(tenantId: string, id: string, demo?: boolean) {

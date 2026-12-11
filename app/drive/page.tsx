@@ -1,6 +1,8 @@
+import { CompanyHeader } from '@/components/site/company-header';
+export const metadata = { alternates: { canonical: '/drive' } };
+import { BOOKING_URL } from '@/lib/booking';
 import Image from 'next/image';
 import Link from 'next/link';
-import { DriveLanguageSwitcher } from '../i18n/language-provider';
 import { DownloadOptions } from './download-options';
 
 function DriveIcon({ size = 34 }: { size?: number }) {
@@ -89,7 +91,8 @@ function ProductPreview() {
 export default function Home() {
   return (
     <main>
-      <nav className="nav-shell" aria-label="Main navigation">
+      <CompanyHeader />
+      <nav className="nav-shell" aria-label="Drive navigation">
         <a className="wordmark drive-wordmark" href="#top" aria-label="SaaSolution Drive home"><DriveIcon /><span>SaaSolution Drive</span></a>
         <div className="nav-links">
           <Link href="/">Home</Link>
@@ -99,8 +102,8 @@ export default function Home() {
           <a href="#availability">Availability</a>
         </div>
         <div className="drive-nav-actions">
-          <DriveLanguageSwitcher />
-          <a className="nav-cta" href="#availability">Get the app <span>↗</span></a>
+
+          <a className="nav-cta" href="#availability">Release status <span>↗</span></a>
         </div>
       </nav>
       <section className="hero" id="top">
@@ -169,22 +172,22 @@ export default function Home() {
         <div className="availability-copy">
           <p className="section-kicker">Download SaaSolution Drive</p>
           <h2>One experience.<br /><em>Everywhere you work.</em></h2>
-          <p>Choose your platform to see its download channel, minimum requirements and installation options. Mobile downloads include a QR code so you can continue directly on your phone or tablet.</p>
+          <p>Desktop and mobile apps are in preparation. Check platform availability below, or explore the separate Drive Edge Linux beta.</p>
         </div>
         <DownloadOptions />
       </section>
 
       <section className="final-cta">
         <span className="cta-orbit" aria-hidden="true" />
-        <p>Built by SaaSolutions SL · Ceuta, Spain</p>
+        <p>Built by SaaSolution SL · Ceuta, Spain</p>
         <h2>Private cloud storage.<br /><em>Made pleasantly simple.</em></h2>
-        <a className="light-button" href="mailto:hello@saasolution.es">Talk to SaaSolutions <span>↗</span></a>
+        <a className="light-button" href={BOOKING_URL}>Talk to SaaSolutions <span>↗</span></a>
       </section>
 
       <footer className="drive-footer">
         <a className="wordmark drive-wordmark footer-brand" href="#top"><DriveIcon /><span>SaaSolution Drive</span></a>
         <p>SaaSolution Drive is a product preview. Store availability and production storage connections are in development. It is not an official Cubbit application and does not imply a commercial partnership.</p>
-        <div><a href="/drive/edge">Drive Edge / NAS</a><a href="/drive/privacy">Privacy</a><a href="/drive/terms">Terms &amp; Conditions</a><a href="https://www.saasolution.es/" target="_blank" rel="noreferrer">SaaSolution.es</a><a href="mailto:hello@saasolution.es">Contact</a></div>
+        <div><Link href="/drive/edge" prefetch={false}>Drive Edge / NAS</Link><Link href="/drive/privacy" prefetch={false}>Privacy</Link><Link href="/drive/terms" prefetch={false}>Terms &amp; Conditions</Link><a href="https://www.saasolution.es/" target="_blank" rel="noreferrer">SaaSolution.es</a><a href="mailto:hello@saasolution.es">Contact</a></div>
         <small>Apple and the Apple logo are trademarks of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC. HUAWEI and AppGallery are trademarks of Huawei Technologies Co., Ltd.</small>
       </footer>
     </main>

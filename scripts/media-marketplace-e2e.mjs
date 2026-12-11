@@ -35,7 +35,7 @@ try {
     industry:'food-drink',category:'food-drink',campaignName:'[DEMO] Marketplace '+Date.now(),objective:'Test delivery to the isolated browser player.',
     channels:['shopping-malls'],country:'Spain',city:'Ceuta',startLocal:iso(start),endLocal:iso(end),timeZone:'UTC',
     displayHours:[],frequency:'standard',budget:100,currency:'EUR',designAssistance:false,sponsoredDisclosure:true,privacyAccepted:true};
-  step='draft'; const draft=await post('campaigns',{email,data:campaign}),id=draft.id,h={'x-draft-token':draft.draftToken};
+  step='draft'; const draft=await post('campaigns',{email,data:campaign},{Authorization:'Bearer '+process.env.MN_BEARER,...(process.env.MN_MFA ? {'X-MFA-Code':process.env.MN_MFA}:{})}),id=draft.id,h={'x-draft-token':draft.draftToken};
   const prefix='campaigns/'+id+'/';
   const code=(await post(prefix+'verify',{action:'send',locale:'en'},h)).devCode;
   await post(prefix+'verify',{action:'confirm',code},h);

@@ -35,13 +35,13 @@ export function evaluateOutreach(lead: Lead, suppression: Suppression[], draft: 
   return { ok: reasons.length === 0, reasons };
 }
 
-export const sender = { legalName: 'SaaSolutions SL', address: 'Ceuta, Spain', email: 'hello@saasolution.es' };
+export const sender = { legalName: 'SaaSolution SL', address: 'Ceuta, Spain', email: 'hello@saasolution.es' };
 
 type T = { subject: string; body: string };
 type Template = { key: string; segment: IndustryKey; name: string; en: T; es: T };
 
-const footerEn = '\n\n—\nSent by SaaSolutions SL, Ceuta, Spain (hello@saasolution.es). This is a commercial communication. You are receiving it because {{lawful_basis}}. Do not want to hear from us? Unsubscribe in one click: {{unsubscribe_url}}';
-const footerEs = '\n\n—\nEnviado por SaaSolutions SL, Ceuta, España (hello@saasolution.es). Este es un mensaje comercial. Lo recibe porque {{lawful_basis}}. ¿No desea recibir más mensajes? Baja con un clic: {{unsubscribe_url}}';
+const footerEn = '\n\n—\nSent by SaaSolution SL, Ceuta, Spain (hello@saasolution.es). This is a commercial communication. You are receiving it because {{lawful_basis}}. Do not want to hear from us? Unsubscribe in one click: {{unsubscribe_url}}';
+const footerEs = '\n\n—\nEnviado por SaaSolution SL, Ceuta, España (hello@saasolution.es). Este es un mensaje comercial. Lo recibe porque {{lawful_basis}}. ¿No desea recibir más mensajes? Baja con un clic: {{unsubscribe_url}}';
 
 const generic = (segment: IndustryKey, en: string, es: string, nameEn: string): Template => ({
   key: `${segment}-intro`, segment, name: nameEn,

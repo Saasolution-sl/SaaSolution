@@ -8,10 +8,22 @@ export type Mail = { to: string; subject: string; text: string; replyTo?: string
 export const devOutbox: Mail[] = [];
 
 const configured = () => Boolean(process.env.MEDIA_NETWORK_SMTP_HOST && process.env.MEDIA_NETWORK_SMTP_USER && process.env.MEDIA_NETWORK_SMTP_PASSWORD && process.env.MEDIA_NETWORK_FROM_EMAIL);
-export const mailerReady = () => configured() || process.env.NODE_ENV !== 'production';
-export const usingDevOutbox = () => !configured() && process.env.NODE_ENV !== 'production';
+const automationConfigured = () => Boolean(process.env.MEDIA_NETWORK_N8N_MAIL_URL && process.env.MEDIA_NETWORK_N8N_SECRET);
+export const mailerReady = () => automationConfigured() || configured() || process.env.NODE_ENV !== 'production';
+export const usingDevOutbox = () => !automationConfigured() && !configured() && process.env.NODE_ENV !== 'production';
 
 export async function sendMail(mail: Mail): Promise<void> {
+  if (automationConfigured()) {
+    const response = await fetch(process.env.MEDIA_NETWORK_N8N_MAIL_URL!, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + process.env.MEDIA_NETWORK_N8N_SECRET},
+      body:JSON.stringify({...mail, subject:mail.subject.replace(/[\r\n]+/g, ' ')}),
+      signal:AbortSignal.timeout(30000),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.delivered !== true) throw new Error('automation_delivery_failed');
+    return;
+  }
   if (!configured()) {
     if (process.env.NODE_ENV === 'production') throw new Error('mail_not_configured');
     devOutbox.push(mail);

@@ -1,6 +1,7 @@
+import { CompanyHeader } from '@/components/site/company-header';
+import { BOOKING_URL } from '@/lib/booking';
 import Image from 'next/image';
 import Link from 'next/link';
-import { DriveLanguageSwitcher } from '../../i18n/language-provider';
 
 export function EdgeIcon({ size = 34 }: { size?: number }) {
   return <Image className="drive-app-icon" src="/windows-app-icon.png" alt="" width={size} height={size} aria-hidden="true" />;
@@ -8,6 +9,8 @@ export function EdgeIcon({ size = 34 }: { size?: number }) {
 
 export function EdgeHeader({ active = 'overview' }: { active?: 'overview' | 'install' | 'beta' }) {
   return (
+    <>
+    <CompanyHeader />
     <header className="edge-header">
       <Link className="wordmark drive-wordmark" href="/drive" aria-label="Back to SaaSolution Drive">
         <EdgeIcon /><span>SaaSolution Drive</span>
@@ -21,10 +24,11 @@ export function EdgeHeader({ active = 'overview' }: { active?: 'overview' | 'ins
         <Link href="/drive/edge#faq">FAQ</Link>
       </nav>
       <div className="edge-header-actions">
-        <DriveLanguageSwitcher compact />
+
         <Link className="edge-header-cta" href="/drive/edge/beta">Join free beta <span>↗</span></Link>
       </div>
     </header>
+    </>
   );
 }
 
@@ -38,10 +42,10 @@ export function EdgeFooter() {
       <div className="edge-footer-links">
         <section><h3>Product</h3><Link href="/drive">SaaSolution Drive</Link><Link href="/drive/edge">Edge overview</Link><Link href="/drive/edge/beta">Free 30-day beta</Link><Link href="/drive/edge/install">Installation guide</Link><Link href="/drive/edge#platforms">Supported platforms</Link></section>
         <section><h3>Learn</h3><Link href="/drive/edge#how-it-works">How it works</Link><Link href="/drive/edge#conflicts">Conflict resolution</Link><Link href="/drive/edge#security">Security</Link><Link href="/drive/edge#faq">Frequently asked questions</Link></section>
-        <section><h3>Company</h3><Link href="/">SaaSolutions home</Link><a href="mailto:hello@saasolution.es?subject=SaaSolution%20Drive%20Edge%20enterprise%20deployment">Enterprise enquiry</a><a href="mailto:hello@saasolution.es">Contact SaaSolution</a><Link href="/drive/privacy">Privacy</Link></section>
+        <section><h3>Company</h3><Link href="/">SaaSolutions home</Link><a href={BOOKING_URL}>Enterprise enquiry</a><a href={BOOKING_URL}>Contact SaaSolution</a><Link href="/drive/privacy">Privacy</Link></section>
       </div>
       <div className="edge-footer-bottom">
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
         <span>Edge v0.2.0-beta.1 is a limited technical beta. It is not a production backup service and has no uptime or recovery SLA.</span>
       </div>
     </footer>

@@ -1,3 +1,4 @@
+import { workspaceAccess } from '@/lib/media-network/workspace-access';
 import { interestSchema } from '@/lib/media-network/schemas';
 import { interestAllowed } from '@/lib/media-network/service';
 import { newId } from '@/lib/media-network/security';
@@ -10,6 +11,8 @@ export const runtime = 'nodejs';
 
 /** Registers interest in a channel that is not open yet. Consent is for being told about THIS channel only — it is not marketing consent. */
 export async function POST(request: Request) {
+  const access = await workspaceAccess(request.headers, 'directory');
+  if (!access.ok) return fail('unauthorized', access.status);
   const blocked = guard(request, { bucket: 'mn-interest', limit: 8 });
   if (blocked) return blocked;
   const body = await readJson(request, interestSchema);

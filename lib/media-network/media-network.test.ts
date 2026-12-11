@@ -80,6 +80,24 @@ const campaignData = (over: Record<string, unknown> = {}) => ({
 before(() => { /* env set above */ });
 after(async () => { await closeStorage(); await (pgDb as { end?: () => Promise<void> } | undefined)?.end?.(); });
 
+test('separately loaded page and API stores observe the same file transactions', { skip: usePostgres }, async () => {
+  const pageStore: typeof import('./store.ts') = await import(new URL('./store.ts?page-render', import.meta.url).href);
+  const { base } = pageStore;
+  const row = (id: string) => ({ ...base('saasolution', id), campaignId: id, reason: 'test', at: stamp() });
+  const ids = ['page-store-test', 'api-store-test'];
+  assert.equal(await pageStore.read(tx => tx.get('revocations', ids[1])), undefined);
+  await Promise.all([
+    pageStore.transaction(tx => tx.put('revocations', row(ids[0]))),
+    transaction(tx => tx.put('revocations', row(ids[1]))),
+  ]);
+  for (const id of ids) {
+    assert.ok(await pageStore.read(tx => tx.get('revocations', id)));
+    assert.ok(await read(tx => tx.get('revocations', id)));
+  }
+  await transaction(tx => ids.forEach(id => tx.remove('revocations', id)));
+  assert.equal(await pageStore.read(tx => tx.get('revocations', ids[0])), undefined);
+});
+
 /* ------------------------------------------------------------------ catalog & availability */
 test('catalog covers every channel with specs, both languages, and honest defaults', () => {
   assert.equal(channels.length, channelKeys.length);
@@ -485,7 +503,7 @@ test('hotel outreach template is bilingual, honest and carries the compliance fo
   const t = templateFor('hotel')!;
   for (const lang of ['en', 'es'] as const) {
     const m = renderTemplate(t, lang, { organisation: 'Hotel Y', contact_name: 'Marta', lawful_basis: 'x', unsubscribe_url: 'https://u' });
-    assert.ok(m.body.includes('HospitalityTV') && m.body.includes('Hotel Y') && m.body.includes('https://u') && m.body.includes('SaaSolutions SL'));
+    assert.ok(m.body.includes('HospitalityTV') && m.body.includes('Hotel Y') && m.body.includes('https://u') && m.body.includes('SaaSolution SL'));
     assert.ok(!/\d+\s?%/.test(m.body), 'no revenue percentages promised');
     assert.ok(!m.subject.includes('{{') && !m.body.includes('{{'));
   }
@@ -731,7 +749,7 @@ test('a partner statement only shows the partner\'s own lines and no advertiser 
 });
 
 /* ------------------------------------------------------------------ player core + website embed rules */
-const core = await import('../../public/media-network-player/core.js');
+const core = await import('../../players/browser/core.js');
 const { originAllowed } = await import('./web.ts');
 const { deviceKey } = await import('./inventory.ts');
 const { inHourWindows: serverWindows } = await import('./time.ts');
@@ -953,4 +971,33 @@ test('console: edits are audited by field name and status only (no free text)', 
   const entries = await read((tx) => tx.list('audit', (a) => a.action.startsWith('inventory.')));
   assert.ok(entries.length > 5);
   for (const e of entries) assert.ok(!JSON.stringify(e.detail ?? {}).includes('Console Hotel'), 'names are not copied into the audit log');
+});
+
+test('verified onboarding opens only the requested workspace and preserves email ownership', async () => {
+  const { onboardingToken, ONBOARDING_COOKIE, onboardingSubject } = await import('./onboarding.ts');
+  const { workspaceAccess } = await import('./workspace-access.ts');
+  for (const intent of ['advertise', 'partners'] as const) {
+    const email = 'new-' + intent + '@example.test';
+    const headers = new Headers({cookie: ONBOARDING_COOKIE + '=' + onboardingToken(email, intent)});
+    const access = await workspaceAccess(headers, intent);
+    assert.deepEqual(access, {ok:true, email});
+    for (const denied of ['admin', 'portal', intent === 'advertise' ? 'partners' : 'advertise'] as const) {
+      assert.equal((await workspaceAccess(headers, denied)).ok, false);
+    }
+    assert.equal((await workspaceAccess(headers, 'directory')).ok, true);
+    assert.notEqual(onboardingSubject(email, 'advertise'), onboardingSubject(email, 'partners'));
+  }
+});
+
+test('onboarding rejects expired or modified grants and keeps anonymous creation protected', async () => {
+  const { onboardingToken, ONBOARDING_COOKIE } = await import('./onboarding.ts');
+  const { workspaceAccess } = await import('./workspace-access.ts');
+  const { signToken } = await import('./security.ts');
+  const subject = Buffer.from(JSON.stringify({email:'expired@example.test',intent:'advertise'})).toString('base64url');
+  const expired = subject + '.' + signToken('onboarding', subject, Date.now() - 1000);
+  const tampered = onboardingToken('owner@example.test','advertise') + 'x';
+  for (const token of [expired, tampered, 'invalid']) {
+    assert.equal((await workspaceAccess(new Headers({cookie:ONBOARDING_COOKIE + '=' + token}), 'advertise')).ok, false);
+  }
+  assert.equal((await workspaceAccess(new Headers(), 'advertise')).ok, false);
 });

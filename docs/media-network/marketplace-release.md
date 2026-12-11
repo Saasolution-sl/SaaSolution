@@ -1,5 +1,8 @@
 # Marketplace staging implementation
 
+> Update, 5 December 2026. Local signup access and persistent n8n mail and maintenance workflows have now been installed and verified. See [Signup and automation verification](signup-automation.md) for the current scope, evidence and local-host dependency. The earlier staging execution notes below describe the previous verification state.
+
+
 ## Audit and implementation plan
 
 The SaaSolution website commit `402ac62` contains the advertiser wizard, OTP portal, partner portal, MFA administration, inventory, rate cards, PostgreSQL and JSON adapters, malware scan, signed player manifests, website SDK, playback queue and lifecycle sweep. The branch `feat/media-marketplace-staging` extends these components. The working copy containing the landing-page redesign is separate.

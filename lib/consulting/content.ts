@@ -15,7 +15,7 @@ export const trl = (v: LL, lang: SiteLocale) => (lang === 'en' || lang === 'es' 
 /* Company facts — only what is already published on the site.         */
 /* ------------------------------------------------------------------ */
 export const company = {
-  name: 'SaaSolutions SL',
+  name: 'SaaSolution SL',
   brand: 'SaaSolution',
   email: 'hello@saasolution.es',
   location: 'Ceuta, Spain',
@@ -389,11 +389,11 @@ export const publicPathway: Pathway = {
     heading: { en: 'Ceuta and Spanish public institutions', es: 'Ceuta y las instituciones públicas españolas' },
     paragraphs: {
       en: [
-        'SaaSolutions SL is based in Ceuta. We are available as a potential partner to institutions in Ceuta and the rest of Spain for technical requirements analysis, project feasibility assessments, implementation oversight and independent evaluations.',
+        'SaaSolution SL is based in Ceuta. We are available as a potential partner to institutions in Ceuta and the rest of Spain for technical requirements analysis, project feasibility assessments, implementation oversight and independent evaluations.',
         'Organizations such as PROCESA Ceuta are relevant prospective audiences for this kind of support. We mention them only as a field of interest: SaaSolution has no existing partnership, funding award, endorsement or contract with PROCESA Ceuta or any other public body.',
       ],
       es: [
-        'SaaSolutions SL tiene su sede en Ceuta. Estamos disponibles como posible colaborador de instituciones de Ceuta y del resto de España para el análisis de requisitos técnicos, los estudios de viabilidad de proyectos, la supervisión de la implantación y las evaluaciones independientes.',
+        'SaaSolution SL tiene su sede en Ceuta. Estamos disponibles como posible colaborador de instituciones de Ceuta y del resto de España para el análisis de requisitos técnicos, los estudios de viabilidad de proyectos, la supervisión de la implantación y las evaluaciones independientes.',
         'Entidades como PROCESA Ceuta son destinatarios potenciales relevantes para este tipo de apoyo. Las mencionamos únicamente como ámbito de interés: SaaSolution no mantiene ninguna alianza, subvención, aval ni contrato con PROCESA Ceuta ni con ningún otro organismo público.',
       ],
     },

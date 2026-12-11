@@ -1,3 +1,5 @@
+import { onboardingSubject, onboardingToken, ONBOARDING_COOKIE, ONBOARDING_TTL } from '@/lib/media-network/onboarding';
+import { cookieValue, PORTAL_COOKIE, scopedCookie } from '@/lib/media-network/workspace-access';
 import { verificationMail } from '@/lib/media-network/verification-mail';
 import { mnLangs } from '@/lib/media-network/routes';
 import { z } from 'zod';
@@ -21,15 +23,12 @@ export const runtime = 'nodejs';
  * The session is a signed, 8-hour, HttpOnly, SameSite=Strict cookie; every call re-derives what that e-mail may see.
  * Sign-in never reveals whether an address has an account.
  */
-const COOKIE = 'mn_portal';
 const cookiePath = '/api/media-network/portal';
-const setCookie = (value: string, maxAgeSec: number) =>
-  `${COOKIE}=${value}; Path=${cookiePath}; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Strict${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
+const setCookie = (value: string, age: number) => scopedCookie(PORTAL_COOKIE, value, age);
+const clearLegacy = () => scopedCookie(PORTAL_COOKIE, '', 0, cookiePath);
 
 function sessionEmail(request: Request): string | null {
-  const raw = request.headers.get('cookie') ?? '';
-  const match = raw.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
-  return portal.readSession(match?.slice(COOKIE.length + 1));
+  return portal.readSession(cookieValue(request.headers, PORTAL_COOKIE));
 }
 
 const resultToResponse = (r: portal.PortalResult | { ok: false; error: 'invalid' }) =>
@@ -67,8 +66,33 @@ async function verify(request: Request) {
   const result = await transaction((tx) => confirmVerification(tx, portal.portalSubject(email), body.data.code));
   if (result !== 'ok') return fail(result === 'locked' ? 'locked' : result, result === 'locked' ? 429 : 400);
   const res = json({ signedIn: true });
+  res.headers.append('Set-Cookie', clearLegacy());
   res.headers.append('Set-Cookie', setCookie(portal.createSession(email), Math.floor(portal.SESSION_TTL_MS / 1000)));
   return res;
+}
+
+async function signup(request: Request) {
+  const body = await readJson(request, z.object({
+    email: z.email().max(254), locale: z.enum(mnLangs).default('en'),
+    intent: z.enum(['advertise', 'partners']), code: z.string().regex(/^\d{6}$/).optional(),
+  }));
+  if (!body.ok) return body.response;
+  const { intent, locale, code } = body.data;
+  const email = body.data.email.toLowerCase();
+  const subject = onboardingSubject(email, intent);
+  if (code) {
+    const result = await transaction(tx => confirmVerification(tx, subject, code));
+    if (result !== 'ok') return fail(result, result === 'locked' ? 429 : 400);
+    return json({verified:true}, 200, {
+      'Set-Cookie': scopedCookie(ONBOARDING_COOKIE, onboardingToken(email, intent), ONBOARDING_TTL),
+    });
+  }
+  if (!mailerReady()) return fail('mailNotConfigured', 503);
+  const issued = await transaction(tx => issueVerification(tx, 'portal', subject, email));
+  if ('error' in issued) return fail('tooManyCodes', 429);
+  try { await sendMail({to:email, ...verificationMail(locale, issued.code, 'verification')}); }
+  catch { return fail('delivery', 503); }
+  return json({sent:true, ...(usingDevOutbox() ? {devCode:issued.code} : {})});
 }
 
 async function dispatch(request: Request, segments: string[]) {
@@ -78,19 +102,26 @@ async function dispatch(request: Request, segments: string[]) {
   if (method !== 'GET' && !hasTrustedOrigin(request)) return fail('origin', 403);
   const path = segments.join('/');
 
+  if (method === 'POST' && path === 'signup') return rateLimited('mn-signup:' + clientAddress(request), 20, 15 * 60_000) ? fail('rateLimit', 429) : signup(request);
   if (method === 'POST' && path === 'login') return rateLimited(`mn-portal-login:${clientAddress(request)}`, 8, 15 * 60_000) ? fail('rateLimit', 429) : login(request);
   if (method === 'POST' && path === 'verify') return rateLimited(`mn-portal-verify:${clientAddress(request)}`, 15, 15 * 60_000) ? fail('rateLimit', 429) : verify(request);
-  if (method === 'POST' && path === 'logout') { const res = json({ signedOut: true }); res.headers.append('Set-Cookie', setCookie('', 0)); return res; }
+  if (method === 'POST' && path === 'logout') { const res = json({ signedOut: true }); res.headers.append('Set-Cookie', scopedCookie(ONBOARDING_COOKIE, '', 0)); res.headers.append('Set-Cookie', clearLegacy()); res.headers.append('Set-Cookie', setCookie('', 0)); return res; }
 
   const email = sessionEmail(request);
   if (!email) return fail('unauthorized', 401);
 
   try {
     if (method === 'GET' && path === 'me') {
-      return json(await read((tx) => {
+      const res = json(await read((tx) => {
         const id = portal.identityFor(tx, email);
         return { email, advertiser: id.advertiser, partners: id.partnerIds.map((pid) => ({ id: pid, name: tx.get('partners', pid)?.name ?? pid })) };
       }));
+      // Move previously API-scoped sessions to the page scope, preserving their original expiry.
+      const current = cookieValue(request.headers, PORTAL_COOKIE)!;
+      const secondsLeft = Math.max(0, Math.floor((Number(current.split('.')[1]) - Date.now()) / 1000));
+      res.headers.append('Set-Cookie', clearLegacy());
+      res.headers.append('Set-Cookie', setCookie(current, secondsLeft));
+      return res;
     }
     if (method === 'GET' && path === 'campaigns') return json({ campaigns: await read((tx) => portal.advertiserCampaigns(tx, email)) });
 

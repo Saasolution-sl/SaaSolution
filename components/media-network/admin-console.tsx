@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { availabilityStatuses } from '@/lib/media-network/types';
+import { mnWorkspacePath } from '@/lib/media-network/routes';
 import { InventoryManager } from './inventory-manager';
 import { industryKeys } from '@/lib/media-network/types';
 
@@ -13,9 +14,7 @@ type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 const tabs = ['Channels', 'Campaigns', 'Partners', 'Inventory', 'Marketplace', 'Leads', 'Reports', 'Audit', 'Privacy'] as const;
 type Tab = (typeof tabs)[number];
 
-export function AdminConsole() {
-  const [auth, setAuth] = useState<{ key: string; mfa: string } | null>(null);
-  const [me, setMe] = useState<Json | null>(null);
+export function AdminConsole({auth, me}: {auth:{key:string; mfa:string}; me:Json}) {
   const [tab, setTab] = useState<Tab>('Channels');
   const [msg, setMsg] = useState('');
 
@@ -31,30 +30,13 @@ export function AdminConsole() {
     return { ok: r.ok, data };
   }, [auth]);
 
-  async function login(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const creds = { key: String(f.get('key')).trim(), mfa: String(f.get('mfa') ?? '').trim() };
-    const r = await call('me', 'GET', undefined, creds);
-    if (r.ok) { setAuth(creds); setMe(r.data); } else setMsg(`Sign-in failed (${r.data.error ?? 'error'}).`);
-  }
-
-  if (!auth || !me) {
-    return (
-      <form onSubmit={login} className="mn-form mn-admin-login">
-        <h1>Media Network administration</h1>
-        <p className="mn-hint">Sign in with your scoped API credential. Administrative roles also need the current 6-digit authenticator code.</p>
-        <div className="mn-field"><label htmlFor="key">API credential</label><input id="key" name="key" type="password" autoComplete="off" required /></div>
-        <div className="mn-field"><label htmlFor="mfa">Authenticator code</label><input id="mfa" name="mfa" inputMode="numeric" maxLength={6} autoComplete="one-time-code" /></div>
-        <button className="mn-btn">Sign in</button>
-        <div aria-live="polite">{msg && <p className="mn-error">{msg}</p>}</div>
-      </form>
-    );
-  }
-
   return (
     <div className="mn-admin">
-      <header className="mn-admin-head"><h1>Media Network administration</h1><span>{me.name} · {me.role}</span><button className="mn-link" onClick={() => { setAuth(null); setMe(null); }}>Sign out</button></header>
+      <header className="mn-admin-head"><h1>Media Network administration</h1><span>{me.name} · {me.role}</span><button className="mn-link" onClick={async () => { await fetch('/api/media-network/workspace/session',{method:'DELETE'}); window.location.reload(); }}>Sign out</button></header>
+      <nav className="mn-actions" aria-label="Workspace">
+        {['super_admin','network_manager','sales_manager','advertiser','agency'].includes(me.role) && <a className="mn-btn mn-btn-ghost" href={mnWorkspacePath('en','advertise')}>Campaign request</a>}
+        {['super_admin','network_manager','sales_manager','campaign_reviewer','media_partner'].includes(me.role) && <a className="mn-btn mn-btn-ghost" href={mnWorkspacePath('en','partners')}>Partner application</a>}
+      </nav>
       <div role="tablist" aria-label="Sections" className="mn-tabs">
         {tabs.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); setMsg(''); }}>{t}</button>)}
       </div>

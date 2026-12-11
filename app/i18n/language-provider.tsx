@@ -2,9 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import translations from './translations.json';
-import manualOverrides from './manual-overrides.json';
-import consultingTranslations from '../../lib/consulting/translations.json';
 import { equivalentPath } from '../../lib/consulting/routes';
 import { mediaPathLang, mnEquivalentPath } from '../../lib/media-network/routes';
 
@@ -22,57 +19,12 @@ const languages: { code: Locale; name: string; nativeName: string }[] = [
   { code: 'de', name: 'German', nativeName: 'Deutsch' },
 ];
 
-type TranslationTable = Partial<Record<Exclude<Locale, 'en'>, Record<string, string>>>;
-const generatedTable = translations as TranslationTable;
-const overrideTable = manualOverrides as TranslationTable;
-const consultingTable = consultingTranslations as TranslationTable;
-const table = Object.fromEntries(
-  (['es', 'nl', 'ar', 'pt', 'fr', 'de'] as const).map((locale) => [
-    locale,
-    { ...generatedTable[locale], ...consultingTable[locale], ...overrideTable[locale] },
-  ]),
-) as TranslationTable;
-const originalText = new WeakMap<Text, string>();
-const originalAttributes = new WeakMap<Element, Record<string, string>>();
-
 type LanguageContextValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
-
-function translatePage(locale: Locale) {
-  const dictionary = locale === 'en' ? undefined : table[locale];
-  document.documentElement.lang = locale;
-  document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
-
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let current = walker.nextNode() as Text | null;
-  while (current) {
-    const parent = current.parentElement;
-    if (parent && !parent.closest('[data-i18n-skip], pre, code') && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'PRE', 'CODE'].includes(parent.tagName)) {
-      const source = originalText.get(current) ?? current.nodeValue ?? '';
-      originalText.set(current, source);
-      const match = source.match(/^(\s*)([\s\S]*?)(\s*)$/);
-      const key = match?.[2] ?? '';
-      if (key) current.nodeValue = `${match?.[1] ?? ''}${dictionary?.[key] ?? key}${match?.[3] ?? ''}`;
-    }
-    current = walker.nextNode() as Text | null;
-  }
-
-  document.querySelectorAll('[aria-label], [title], [placeholder]').forEach((element) => {
-    if (element.closest('[data-i18n-skip]')) return;
-    const stored = originalAttributes.get(element) ?? {};
-    for (const attribute of ['aria-label', 'title', 'placeholder']) {
-      const value = stored[attribute] ?? element.getAttribute(attribute);
-      if (!value) continue;
-      stored[attribute] = value;
-      element.setAttribute(attribute, dictionary?.[value] ?? value);
-    }
-    originalAttributes.set(element, stored);
-  });
-}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [locale, updateLocale] = useState<Locale>('en');
@@ -95,11 +47,25 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    translatePage(locale);
-    const observer = new MutationObserver(() => translatePage(locale));
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [locale]);
+    const pageLocale = mediaPathLang(pathname);
+    const activeLocale = pageLocale ?? locale;
+    document.documentElement.lang = activeLocale;
+    document.documentElement.dir = activeLocale === 'ar' ? 'rtl' : 'ltr';
+    if (pageLocale) return;
+
+    let active = true;
+    let observer: MutationObserver | undefined;
+    void import('./corporate-translations').then(({ translatePage }) => {
+      if (!active) return;
+      translatePage(locale);
+      observer = new MutationObserver(() => translatePage(locale));
+      observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    });
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
+  }, [locale, pathname]);
 
   const setLocale = useCallback((nextLocale: Locale) => {
     window.localStorage.setItem('saasolution-language', nextLocale);

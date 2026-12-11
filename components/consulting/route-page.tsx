@@ -1,3 +1,6 @@
+import './strategic.css';
+import { StrategicConsultancy } from './strategic';
+import { StrategicConsultancySpanish } from './strategic-es';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { Lang } from '@/lib/health-check/questions';
@@ -23,6 +26,7 @@ export function paramsForLang(lang: Lang) {
 }
 
 function metaFor(key: PageKey): { title: L; description: L } {
+  if (key === 'strategic') return { title: { en: 'Strategic Consultancy & Secure Software Engineering', es: 'Consultoría Estratégica e Ingeniería de Software Seguro' }, description: { en: 'Technology-independent strategic consultancy, custom software, cybersecurity, multilingual websites and managed infrastructure from SaaSolution Consulting.', es: 'Consultoría estratégica independiente de la tecnología, software a medida, ciberseguridad, sitios multilingües e infraestructura gestionada con SaaSolution Consulting.' } };
   if (key === 'landing') return { title: landing.metaTitle, description: landing.metaDescription };
   if (key === 'public') return { title: publicPathway.metaTitle, description: publicPathway.metaDescription };
   if (key === 'private') return { title: privatePathway.metaTitle, description: privatePathway.metaDescription };
@@ -83,6 +87,7 @@ export async function ConsultingRoute({ lang: rawLang, params }: { lang: Lang; p
   // Short breadcrumb labels for deep pages
   const service = serviceByPage(key);
   const names: Partial<Record<PageKey, L>> = {
+    strategic: { en: 'Strategic Consultancy', es: 'Consultoría Estratégica' },
     public: publicPathway.name, private: privatePathway.name, healthcheck: ui.hc.title,
     contact: { en: 'Request a Consultation', es: 'Solicitar una Consulta' },
   };
@@ -111,6 +116,7 @@ export async function ConsultingRoute({ lang: rawLang, params }: { lang: Lang; p
 }
 
 function Body({ lang, pageKey }: { lang: Lang; pageKey: PageKey }) {
+  if (pageKey === 'strategic') return lang === 'es' ? <StrategicConsultancySpanish /> : <StrategicConsultancy />;
   if (pageKey === 'landing') return <LandingPage lang={lang} />;
   if (pageKey === 'public') return <PathwayDetail lang={lang} pathway={publicPathway} />;
   if (pageKey === 'private') return <PathwayDetail lang={lang} pathway={privatePathway} />;

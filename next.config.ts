@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: '/consultancy', destination: '/en/consulting-auditing/strategic-consultancy', permanent: true },
+      { source: '/products/hospitalityos', destination: 'https://hospitalityos.es/en', permanent: true },
+      { source: '/products/hospitalitytv', destination: 'https://hospitalitytv.es/en', permanent: true },
+    ];
+  },
+  outputFileTracingIncludes: { '/api/media-network/workspace/assets/*': ['./.media-workspace/*.js'], '/media-network-player/runtime':['./.media-workspace/runtime.js'] },
   async headers() {
     return [
       {

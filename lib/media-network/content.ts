@@ -1,7 +1,8 @@
+import { BOOKING_URL } from '@/lib/booking';
 import type { L } from './types.ts';
 export { localized as t } from './localize.ts';
 
-export const brand = { name: 'SaaSolution Media Network', operator: 'SaaSolutions SL', email: 'hello@saasolution.es', scheduling: 'https://meet.saasolution.es' };
+export const brand = { name: 'SaaSolution Media Network', operator: 'SaaSolution SL', email: 'hello@saasolution.es', scheduling: BOOKING_URL };
 
 export const c = {
   nav: {
@@ -53,8 +54,8 @@ export const c = {
     },
     trustTitle: { en: 'Built around privacy and permission', es: 'Diseñada en torno a la privacidad y el permiso' } as L,
     trust: {
-      en: ['No behavioural profiling. Website placements are measured without cookies or personal identifiers.', 'Estimated audience, measured impressions and verified playbacks are always reported separately.', 'Public infrastructure is activated only after owner and regulatory permission.', 'Every ad is labelled as sponsored. Partners control which categories may appear.', 'Operated by SaaSolutions SL, independently of any municipal or government platform.'],
-      es: ['Sin perfilado de comportamiento. Los espacios web se miden sin cookies ni identificadores personales.', 'La audiencia estimada, las impresiones medidas y las reproducciones verificadas se informan siempre por separado.', 'La infraestructura pública solo se activa con permiso del propietario y regulatorio.', 'Todo anuncio se identifica como patrocinado. Los socios controlan qué categorías pueden aparecer.', 'Operada por SaaSolutions SL, con independencia de cualquier plataforma municipal o gubernamental.'],
+      en: ['No behavioural profiling. Website placements are measured without cookies or personal identifiers.', 'Estimated audience, measured impressions and verified playbacks are always reported separately.', 'Public infrastructure is activated only after owner and regulatory permission.', 'Every ad is labelled as sponsored. Partners control which categories may appear.', 'Operated by SaaSolution SL, independently of any municipal or government platform.'],
+      es: ['Sin perfilado de comportamiento. Los espacios web se miden sin cookies ni identificadores personales.', 'La audiencia estimada, las impresiones medidas y las reproducciones verificadas se informan siempre por separado.', 'La infraestructura pública solo se activa con permiso del propietario y regulatorio.', 'Todo anuncio se identifica como patrocinado. Los socios controlan qué categorías pueden aparecer.', 'Operada por SaaSolution SL, con independencia de cualquier plataforma municipal o gubernamental.'],
     },
     roadmapTitle: { en: 'Rollout plan', es: 'Plan de despliegue' } as L,
     phases: {
@@ -107,8 +108,8 @@ export const c = {
     cookies: { en: 'Cookies', es: 'Cookies' } as L,
     dataRequest: { en: 'Data rights request', es: 'Solicitud de derechos de datos' } as L,
     note: {
-      en: 'SaaSolution Media Network is owned and operated by SaaSolutions SL, Ceuta, Spain, independently of any municipal or government platform. Advertising is labelled as sponsored. Illustrations are conceptual unless marked otherwise; channels are listed with their real availability status.',
-      es: 'SaaSolution Media Network es propiedad de SaaSolutions SL, Ceuta, España, y está operada por esta con independencia de cualquier plataforma municipal o gubernamental. La publicidad se identifica como patrocinada. Las ilustraciones son conceptuales salvo indicación contraria; los canales se muestran con su estado real de disponibilidad.',
+      en: 'SaaSolution Media Network is owned and operated by SaaSolution SL, Ceuta, Spain, independently of any municipal or government platform. Advertising is labelled as sponsored. Illustrations are conceptual unless marked otherwise; channels are listed with their real availability status.',
+      es: 'SaaSolution Media Network es propiedad de SaaSolution SL, Ceuta, España, y está operada por esta con independencia de cualquier plataforma municipal o gubernamental. La publicidad se identifica como patrocinada. Las ilustraciones son conceptuales salvo indicación contraria; los canales se muestran con su estado real de disponibilidad.',
     } as L,
   },
 };

@@ -26,9 +26,9 @@ const T = {
   hotelTitle: D('Hotel details', 'Datos del hotel'), rooms: D('Number of rooms', 'Número de habitaciones'), tvModels: D('Television models', 'Modelos de televisor'), tvOs: D('TV operating systems', 'Sistemas operativos de los televisores'),
   iptv: D('IPTV infrastructure', 'Infraestructura IPTV'), htv: D('Interested in HospitalityTV integration?', '¿Le interesa la integración con HospitalityTV?'), yes: D('Yes', 'Sí'), maybe: D('Maybe', 'Quizá'), no: D('No', 'No'),
   notes: D('Anything else we should know (optional)', 'Algo más que debamos saber (opcional)'),
-  consent: D('I have read the privacy information below and agree that SaaSolutions SL may use these details to assess my application and contact me about it.', 'He leído la información de privacidad que figura debajo y acepto que SaaSolutions SL use estos datos para evaluar mi solicitud y contactar conmigo al respecto.'),
+  consent: D('I have read the privacy information below and agree that SaaSolution SL may use these details to assess my application and contact me about it.', 'He leído la información de privacidad que figura debajo y acepto que SaaSolution SL use estos datos para evaluar mi solicitud y contactar conmigo al respecto.'),
   privacyTitle: D('How we use your data', 'Cómo usamos sus datos'),
-  privacyText: D('Controller: SaaSolutions SL, Ceuta, Spain. Purpose: to assess your media-partner application and, if you proceed, prepare an agreement. Legal basis: pre-contractual measures at your request and your consent. Unverified applications are deleted automatically after a short period. You can request access, correction or deletion at hello@saasolution.es and complain to the Spanish Data Protection Agency (AEPD).', 'Responsable: SaaSolutions SL, Ceuta, España. Finalidad: evaluar su solicitud de socio de medios y, si continúa, preparar un acuerdo. Base jurídica: medidas precontractuales a petición suya y su consentimiento. Las solicitudes no verificadas se eliminan automáticamente pasado un tiempo breve. Puede solicitar el acceso, la rectificación o la supresión en hello@saasolution.es y reclamar ante la AEPD.'),
+  privacyText: D('Controller: SaaSolution SL, Ceuta, Spain. Purpose: to assess your media-partner application and, if you proceed, prepare an agreement. Legal basis: pre-contractual measures at your request and your consent. Unverified applications are deleted automatically after a short period. You can request access, correction or deletion at hello@saasolution.es and complain to the Spanish Data Protection Agency (AEPD).', 'Responsable: SaaSolution SL, Ceuta, España. Finalidad: evaluar su solicitud de socio de medios y, si continúa, preparar un acuerdo. Base jurídica: medidas precontractuales a petición suya y su consentimiento. Las solicitudes no verificadas se eliminan automáticamente pasado un tiempo breve. Puede solicitar el acceso, la rectificación o la supresión en hello@saasolution.es y reclamar ante la AEPD.'),
   submit: D('Send application', 'Enviar solicitud'), sending: D('Sending…', 'Enviando…'),
   verifyTitle: D('Confirm your email', 'Confirme su correo'), verifyText: D('We sent a 6-digit code to your email. Enter it to complete your application.', 'Le hemos enviado un código de 6 dígitos. Introdúzcalo para completar su solicitud.'), code: D('6-digit code', 'Código de 6 dígitos'), confirm: D('Confirm', 'Confirmar'),
   devMode: D('Development mode: no email service is configured, so the code is shown here:', 'Modo de desarrollo: no hay servicio de correo configurado, por lo que el código se muestra aquí:'),
@@ -55,7 +55,7 @@ function Field({ id, label, children, hint }: { id: string; label: string; child
   );
 }
 
-export function PartnerForm({ lang, industries }: { lang: Lang; industries: { key: string; label: string }[] }) {
+export function PartnerForm({ lang, industries, email }: { lang: Lang; email?:string; industries: { key: string; label: string }[] }) {
   const tl = (d: Dict) => localized(d, lang);
   const [industry, setIndustry] = useState('');
   const [phase, setPhase] = useState<Phase>('form');
@@ -164,7 +164,7 @@ export function PartnerForm({ lang, industries }: { lang: Lang; industries: { ke
           <Field id="company" label={tl(T.company)}><input {...attrs('company')} autoComplete="organization" /></Field>
           <Field id="registrationNumber" label={tl(T.reg)}><input {...attrs('registrationNumber')} /></Field>
           <Field id="contactName" label={tl(T.contact)}><input {...attrs('contactName')} autoComplete="name" /></Field>
-          <Field id="email" label={tl(T.email)}><input type="email" {...attrs('email')} autoComplete="email" /></Field>
+          <Field id="email" label={tl(T.email)}><input type="email" defaultValue={email} readOnly={Boolean(email)} {...attrs('email')} autoComplete="email" /></Field>
           <Field id="phone" label={tl(T.phone)}><input type="tel" {...attrs('phone')} autoComplete="tel" /></Field>
           <Field id="website" label={tl(T.website)}><input type="url" placeholder="https://" {...attrs('website')} autoComplete="url" /></Field>
           <Field id="propertyType" label={tl(T.property)}><input {...attrs('propertyType')} /></Field>

@@ -1,0 +1,32 @@
+.company-header { position: relative; z-index: 10; background: #f3f2e9; color: #0c1914; }
+.company-header .company-nav { position: relative; gap: 1.5rem; }
+.company-header .company-logo { display: flex; flex-direction: column; width: fit-content; color: #0c1914; line-height: 1.15; }
+.company-header .company-logo small { margin-top: .35rem; font-size: .68rem; font-weight: 500; letter-spacing: .015em; }
+.company-header .company-nav nav a { color: #0c1914; }
+.company-header .company-nav nav a[aria-current] { text-decoration: underline; text-underline-offset: .4em; text-decoration-color: #3e6e44; text-decoration-thickness: 2px; }
+.company-header .drive-language summary { color: #0c1914; border-color: #819184; }
+.company-header .drive-language summary span { color: #285b35; }
+.company-header .drive-language > div { color: #0c1914; }
+.company-mobile-menu { display: none; }
+.company-header :focus-visible { outline: 3px solid #2759ff; outline-offset: 4px; }
+.sm-site .company-header .company-nav { width: min(81rem, 88%); }
+@media (max-width: 1100px) {
+  .company-header .company-nav { grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; }
+  .company-header .company-nav .company-desktop-menu { display: none; }
+  .company-mobile-menu { display: block; }
+  .company-mobile-menu summary { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border: 1px solid #819184; border-radius: 2rem; cursor: pointer; font-size: .82rem; font-weight: 650; list-style: none; }
+  .company-mobile-menu summary::-webkit-details-marker { display: none; }
+  .company-header .company-mobile-menu nav { position: absolute; inset-inline: 0; top: 100%; padding: 1rem; background: #f3f2e9; border: 1px solid #c5cec2; border-radius: 0 0 .75rem .75rem; box-shadow: 0 12px 20px #09181418; display: flex; flex-direction: column; gap: 0; z-index: 20; }
+  .company-mobile-menu nav a { padding: .8rem; font-size: 1rem; }
+}
+@media (max-width: 740px) {
+  .sm-site .company-header .company-nav { width: 90%; }
+  .company-header .company-nav { min-height: 5rem; }
+  .company-header .company-logo { font-size: 1.05rem; }
+  .company-header .company-nav > .drive-language { margin-inline-start: 0; }
+}
+@media (max-width: 360px) {
+  .company-header .company-nav { gap: .4rem; }
+  .company-mobile-menu summary { padding-inline: .6rem; }
+}
+

@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const h = q.get('h') ?? '';
   const t = q.get('t') ?? '';
   if (!valid(h, t)) return html('<p>This link is not valid or has expired. Write to hello@saasolution.es and we will remove you.<br>Este enlace no es válido. Escriba a hello@saasolution.es y le daremos de baja.</p>', 400);
-  return html(`<h1>Unsubscribe · Darse de baja</h1><form method="post"><input type="hidden" name="h" value="${h}"><input type="hidden" name="t" value="${t.replace(/[^\w.\-]/g, '')}"><button style="font:inherit;padding:.7rem 1.4rem">Confirm · Confirmar</button></form><p style="font-size:14px;color:#555">SaaSolutions SL, Ceuta, Spain.</p>`);
+  return html(`<h1>Unsubscribe · Darse de baja</h1><form method="post"><input type="hidden" name="h" value="${h}"><input type="hidden" name="t" value="${t.replace(/[^\w.\-]/g, '')}"><button style="font:inherit;padding:.7rem 1.4rem">Confirm · Confirmar</button></form><p style="font-size:14px;color:#555">SaaSolution SL, Ceuta, Spain.</p>`);
 }
 
 export async function POST(request: Request) {

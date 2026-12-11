@@ -1,5 +1,5 @@
+import { CompanyHeader } from '@/components/site/company-header';
 import type { SitePage } from './pages-content';
-import { DriveLanguageSwitcher } from '../../app/i18n/language-provider';
 
 const footerLinks: [string, string][] = [
   ['Privacy', '/privacy'],
@@ -9,16 +9,18 @@ const footerLinks: [string, string][] = [
   ['Contact', 'mailto:hello@saasolution.es'],
 ];
 
+function resourceItem(text: string) {
+  const match = text.match(/^(.*?): (\/[^ ]+)$/);
+  return match ? <a href={match[2]}>{match[1]} →</a> : text;
+}
+
 export default function SiteShell({ page }: { page: SitePage }) {
   return (
     <main className="legal-shell">
-      <header className="legal-header">
-        <a href="/" className="legal-brand"><b>SaaSolutions <sup>SL</sup></b></a>
-        <div className="legal-header-actions"><DriveLanguageSwitcher compact /><a href="/#footer">Back to home <span>↗</span></a></div>
-      </header>
+      <CompanyHeader />
       <article className="legal-document">
         <div className="legal-title">
-          <p>{page.eyebrow} · SaaSolutions SL{page.status ? ` · ${page.status}` : ''}</p>
+          <p>{page.eyebrow} · SaaSolution SL{page.status ? ` · ${page.status}` : ''}</p>
           <h1>{page.title}</h1>
           <div><span>{page.intro}</span>{page.updated ? <small>Last updated: {page.updated}</small> : <small />}</div>
         </div>
@@ -29,7 +31,7 @@ export default function SiteShell({ page }: { page: SitePage }) {
               <div>
                 <h2>{s.title}</h2>
                 {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
-                {s.list && <ul>{s.list.map((l) => <li key={l}>{l}</li>)}</ul>}
+                {s.list && <ul>{s.list.map((l) => <li key={l}>{resourceItem(l)}</li>)}</ul>}
               </div>
             </section>
           ))}
@@ -41,9 +43,9 @@ export default function SiteShell({ page }: { page: SitePage }) {
         )}
       </article>
       <footer className="legal-footer">
-        <span className="legal-brand"><b>SaaSolutions SL</b></span>
+        <span className="legal-brand"><b>SaaSolution SL</b></span>
         <div>{footerLinks.map(([l, h]) => <a key={l} href={h}>{l}</a>)}</div>
-        <small>© 2026 SaaSolutions SL · Ceuta, Spain</small>
+        <small>© 2026 SaaSolution SL · Ceuta, Spain</small>
       </footer>
     </main>
   );

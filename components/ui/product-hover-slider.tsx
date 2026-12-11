@@ -35,7 +35,6 @@ export function HoverSlider({ children, className }: { children: React.ReactNode
 const products: Product[] = [
   { name: "Mithaq", image: "/projects/placeholders/mithaq.svg" },
   { name: "PriorityPlanR", image: "/projects/placeholders/priorityplanr.svg" },
-  { name: "Viyra", image: "/projects/placeholders/viyra.svg" },
   { name: "First Line AI", image: "/projects/placeholders/first-line-ai.svg" },
   { name: "Smart NFC Guest Pass", image: "/projects/placeholders/smart-nfc-guest-pass.svg" },
   { name: "Delicious Fitness", image: "/projects/placeholders/delicious-fitness.svg" }

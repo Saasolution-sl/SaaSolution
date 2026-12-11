@@ -77,3 +77,7 @@ erasure requests received after the backup date again (re-run `privacy/erase` fo
 Watch: non-200 from the sweep; e-mails "[Media Network] Job failure / Screens offline"; the Audit tab chain status; disk usage
 of the data directory/database; SMTP delivery failures (submissions still persist and appear in the console). Device offline threshold:
 `MEDIA_NETWORK_DEVICE_STALE_MINUTES` (30).
+
+## Website release package
+
+For the prepared single-instance container deployment, shared form mail transport, and release gate, see deployment/site/README.md. Run npm run release:check to list missing configuration without printing secrets. The package is not deployed automatically.

@@ -6,7 +6,7 @@ import type { Lang } from '../health-check/questions.ts';
  * language has its own indexable URL and correct hreflang alternates.
  */
 export const pageKeys = [
-  'landing', 'consultancy', 'audit', 'tender', 'oversight', 'ai', 'public', 'private', 'healthcheck', 'contact',
+  'landing', 'strategic', 'consultancy', 'audit', 'tender', 'oversight', 'ai', 'public', 'private', 'healthcheck', 'contact',
 ] as const;
 export type PageKey = (typeof pageKeys)[number];
 
@@ -15,6 +15,7 @@ export const BASE_URL = 'https://saasolution.es';
 const slugs: Record<Lang, Record<PageKey, string>> = {
   en: {
     landing: 'consulting-auditing',
+    strategic: 'consulting-auditing/strategic-consultancy',
     consultancy: 'consulting-auditing/it-consultancy-digital-transformation',
     audit: 'consulting-auditing/independent-it-auditing',
     tender: 'consulting-auditing/public-tender-procurement-advisory',
@@ -27,6 +28,7 @@ const slugs: Record<Lang, Record<PageKey, string>> = {
   },
   es: {
     landing: 'consultoria-auditoria',
+    strategic: 'consultoria-auditoria/consultoria-estrategica',
     consultancy: 'consultoria-auditoria/consultoria-tecnologica-transformacion-digital',
     audit: 'consultoria-auditoria/auditoria-informatica-independiente',
     tender: 'consultoria-auditoria/asesoramiento-tecnico-licitaciones-contratacion-publica',

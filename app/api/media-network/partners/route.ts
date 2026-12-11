@@ -1,3 +1,4 @@
+import { workspaceAccess } from '@/lib/media-network/workspace-access';
 import { verificationMail } from '@/lib/media-network/verification-mail';
 import { mailerReady, sendMail, usingDevOutbox } from '@/lib/media-network/mailer';
 import { partnerSchema } from '@/lib/media-network/schemas';
@@ -9,11 +10,14 @@ export const runtime = 'nodejs';
 
 /** Media-partner application. Stored as pending until the contact's email is verified; reviewed by staff afterwards. */
 export async function POST(request: Request) {
+  const access = await workspaceAccess(request.headers, 'partners');
+  if (!access.ok) return fail('unauthorized', access.status);
   const blocked = guard(request, { bucket: 'mn-partner', limit: 6 }) ?? killed();
   if (blocked) return blocked;
   if (!mailerReady()) return fail('mailNotConfigured', 503);
   const body = await readJson(request, partnerSchema, 32 * 1024);
   if (!body.ok) return body.response;
+  if (access.email && access.email !== body.data.email.toLowerCase()) return fail('forbidden', 403);
   const input = body.data;
   if (input.website_hp) return json({ id: 'received', resumeToken: 'x' }, 201); // honeypot: bots learn nothing
   const age = Date.now() - input.startedAt;

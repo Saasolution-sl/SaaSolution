@@ -1,0 +1,64 @@
+# Single-instance deployment. Reverse-proxy HTTPS to 127.0.0.1:3520.
+# Run from the repository root with --env-file .env.production.
+name: saasolution-site
+services:
+  web:
+    image: saasolution-site:release
+    build:
+      context: ../..
+      args:
+        COMPANY_REGISTERED_ADDRESS: ${COMPANY_REGISTERED_ADDRESS:?Official address required}
+        COMPANY_TAX_ID: ${COMPANY_TAX_ID:?Official tax ID required}
+        COMPANY_REGISTRY_DETAILS: ${COMPANY_REGISTRY_DETAILS:?Official registry details required}
+    env_file: ../../.env.production
+    environment:
+      NODE_ENV: production
+      MEDIA_NETWORK_DATA_DIR: /var/lib/saasolution/media-network
+      MEDIA_NETWORK_CLAMD_HOST: clamav
+    ports:
+      - "127.0.0.1:3520:3000"
+    volumes:
+      - media-data:/var/lib/saasolution/media-network
+    restart: unless-stopped
+    init: true
+    depends_on:
+      clamav:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+  maintenance:
+    image: saasolution-site:release
+    env_file: ../../.env.production
+    environment:
+      MEDIA_NETWORK_SWEEP_URL: http://web:3000/api/media-network/jobs/sweep
+    command: ["node", "scripts/maintenance-runner.mjs"]
+    restart: unless-stopped
+    init: true
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const f=require('fs');try{process.exit(Date.now()-Number(f.readFileSync('/tmp/last-success','utf8'))<180000?0:1)}catch{process.exit(1)}"]
+      interval: 60s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+  clamav:
+    image: clamav/clamav:1.4
+    volumes:
+      - virus-definitions:/var/lib/clamav
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping=1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+      retries: 5
+volumes:
+  media-data:
+  virus-definitions:
+

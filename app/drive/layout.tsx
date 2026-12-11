@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'SaaSolution Drive — Your files, quietly protected',
-  description: 'A private cloud-drive experience for files, photos and messaging backups by SaaSolutions SL.',
+  description: 'A private cloud-drive experience for files, photos and messaging backups by SaaSolution SL.',
   icons: {
     icon: '/windows-app-icon.png',
     apple: '/windows-app-icon.png',

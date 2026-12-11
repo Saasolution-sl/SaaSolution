@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await sendMail({
       to: c.resumeEmail,
       subject: `We received your campaign request ${result.reference}`,
-      text: `Hello ${emailEscape(d.contact?.name ?? '')},\n\nWe received your campaign request (reference ${result.reference}). It has not been published or booked. Our team will review it and your creatives and reply with ${result.kind === 'quotation_request' ? 'a quotation' : 'confirmation of availability and a quotation'}.\n\nSaaSolutions SL, Ceuta, Spain`,
+      text: `Hello ${emailEscape(d.contact?.name ?? '')},\n\nWe received your campaign request (reference ${result.reference}). It has not been published or booked. Our team will review it and your creatives and reply with ${result.kind === 'quotation_request' ? 'a quotation' : 'confirmation of availability and a quotation'}.\n\nSaaSolution SL, Ceuta, Spain`,
     });
   } catch { notified = false; }
   return json({ reference: result.reference, kind: result.kind, reasons: result.reasons, manualReview: result.manualReview, notified });

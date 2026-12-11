@@ -1,10 +1,11 @@
+import { CompanyHeader } from '@/components/site/company-header';
+import { BOOKING_URL } from '@/lib/booking';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@/lib/health-check/questions';
 import { absoluteUrl, pathFor, type PageKey, BASE_URL } from '@/lib/consulting/routes';
 import { company, tr, type L } from '@/lib/consulting/content';
 import { ui } from '@/lib/consulting/ui';
-import { DriveLanguageSwitcher } from '@/app/i18n/language-provider';
 import { PageViewTracker, TrackedLink } from './client-bits';
 
 export type Crumb = { label: L; page?: PageKey };
@@ -32,6 +33,7 @@ export function ConsultingShell({ lang, page, crumbs, children, structured }: {
   };
   const nav: { page: PageKey; label: L }[] = [
     { page: 'landing', label: ui.servicesNav },
+    { page: 'strategic', label: { en: 'Strategic Consultancy', es: 'Consultoría Estratégica' } },
     { page: 'public', label: { en: 'Public Sector', es: 'Sector Público' } },
     { page: 'private', label: { en: 'Businesses', es: 'Empresas' } },
     { page: 'healthcheck', label: { en: 'Health Check', es: 'Diagnóstico' } },
@@ -40,14 +42,20 @@ export function ConsultingShell({ lang, page, crumbs, children, structured }: {
   return (
     <div className="cx" lang={lang === 'es' ? 'es' : undefined}>
       <a className="cx-skip" href="#main">{tr(ui.skip, lang)}</a>
+      <CompanyHeader lang={lang} />
       <header className="cx-header">
-        <Link href="/" className="cx-brand" aria-label="SaaSolutions SL">SaaSolutions <sup>SL</sup></Link>
+        <Link href={pathFor(lang, 'landing')} className="cx-brand" aria-label="SaaSolution Consulting" data-i18n-skip>
+          <svg className="cx-brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <path d="M26 6H12L4 26H21" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="cx-brand-name">SaaSolution <span>Consulting</span></span>
+        </Link>
         <nav aria-label={tr(ui.mainNav, lang)} className="cx-nav">
           {nav.map((n) => <a key={n.page} href={pathFor(lang, n.page)} aria-current={n.page === page ? 'page' : undefined}>{tr(n.label, lang)}</a>)}
         </nav>
         <div className="cx-header-actions">
-          <DriveLanguageSwitcher compact />
-          <TrackedLink href={pathFor(lang, 'contact')} event="cta_click" props={{ cta: 'header_contact', location: 'header' }} className="cx-btn cx-btn-small">{tr(ui.ctaPrimary, lang)}</TrackedLink>
+
+          <TrackedLink href={BOOKING_URL} event="cta_click" props={{ cta: 'header_contact', location: 'header' }} className="cx-btn cx-btn-small">{tr(ui.ctaPrimary, lang)}</TrackedLink>
         </div>
       </header>
 

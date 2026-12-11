@@ -51,3 +51,7 @@ Without them the API returns a safe 503 and the form shows an error with the con
 ## Commands
 
 `npm test` (scoring unit tests, Node's built-in runner) · `npm run typecheck` · `npm run lint` · `npm run build`
+
+## Shared delivery fallback
+
+Consultation and ConnectGrid submissions use the authenticated Media mail transport when CONSULTATION_SMTP_HOST is blank. Explicit consultation SMTP configuration still takes precedence. SITE_INQUIRY_EMAIL overrides the shared staff recipient. An in-memory development outbox is never reported as a successful public inquiry delivery.

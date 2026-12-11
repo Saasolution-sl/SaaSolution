@@ -1,3 +1,4 @@
+import { BOOKING_URL } from '@/lib/booking';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CopyBlock, InstallTabs, TroubleshootingSearch, type InstallPlatform } from '../edge-interactions';
@@ -241,7 +242,7 @@ export default function EdgeInstallPage() {
 
       <section className="edge-docs-cta">
         <p>Need help planning the first deployment?</p><h2>Bring the locations.<br /><em>We’ll map the rollout.</em></h2>
-        <div><a className="light-button" href="mailto:hello@saasolution.es?subject=SaaSolution%20Drive%20Edge%20deployment%20assistance">Request deployment assistance <span>↗</span></a><Link href="/drive/edge">Back to Edge overview</Link></div>
+        <div><a className="light-button" href={BOOKING_URL}>Request deployment assistance <span>↗</span></a><Link href="/drive/edge">Back to Edge overview</Link></div>
       </section>
       <EdgeFooter />
     </main>

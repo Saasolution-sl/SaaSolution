@@ -1,3 +1,4 @@
+import { runOperations } from '@/lib/media-network/marketplace-operations';
 import { audit } from '@/lib/media-network/audit';
 import { authenticateJob } from '@/lib/media-network/auth';
 import { scanBuffer } from '@/lib/media-network/creatives';
@@ -60,8 +61,10 @@ export async function POST(request: Request) {
     return out;
   }), failures);
 
+  const marketplace = await withRetry('marketplace', () => runOperations(), failures);
+
   if ((offline?.length || failures.length) && mailerReady()) {
     try { await sendMail({ to: staffInbox(), subject: `[Media Network] ${failures.length ? 'Job failure' : 'Screens offline'}`, text: `Offline screens: ${offline?.join(', ') || 'none'}\nFailures: ${failures.join(' | ') || 'none'}` }); } catch { /* alert delivery is best-effort */ }
   }
-  return json({ ok: failures.length === 0, scanned, lifecycle, retention, offline, failures }, failures.length ? 500 : 200);
+  return json({ ok: failures.length === 0, scanned, lifecycle, retention, offline, marketplace, failures }, failures.length ? 500 : 200);
 }

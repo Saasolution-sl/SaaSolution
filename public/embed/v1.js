@@ -1,18 +1,3 @@
-/*!
- * SaaSolution Media Network — website embed v1
- *
- * <div data-mn-placement="plc_…"></div>
- * <script async src="https://saasolution.es/embed/v1.js"></script>
- *
- * Optional attributes on the <div>:  data-lang="es"  (label language; defaults to the page's <html lang>)
- *
- * What it does: asks the Media Network for the ad currently assigned to that placement, shows it with a visible
- * "Sponsored" label, and reports an impression after the ad has been at least 50% visible for 1 second, and a click when it is clicked.
- * What it never does: set or read cookies, use localStorage, fingerprint, read the page, or send anything but the signed one-time
- * tokens it was given. If anything fails, the container simply stays empty. It only works on the domain registered for the placement.
- *
- * Single-page apps can call  window.SaaSolutionMediaNetwork.scan()  after rendering new placement elements.
- */
 (function () {
   'use strict';
   if (window.SaaSolutionMediaNetwork) return;
