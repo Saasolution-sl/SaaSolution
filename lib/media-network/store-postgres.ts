@@ -196,8 +196,8 @@ export function createPostgresAdapterFromEnv(): Adapter {
   return createPostgresAdapter({
     async acquire() {
       if (!pool) {
-        // Loaded by Node at runtime (not bundled): keeps the driver out of the Next bundle; `pg` must be in node_modules.
-        const { Pool } = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ 'pg');
+        // Keep this import visible to Next's file tracing so serverless deployments include the driver.
+        const { Pool } = await import('pg');
         const ssl = process.env.MEDIA_NETWORK_DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: process.env.MEDIA_NETWORK_DATABASE_SSL_INSECURE !== '1' };
         pool = new Pool({ connectionString: process.env.MEDIA_NETWORK_DATABASE_URL, max: Number(process.env.MEDIA_NETWORK_DATABASE_POOL) || 10, ssl });
       }

@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ['pg'],
   async redirects() {
     return [
       { source: '/consultancy', destination: '/en/consulting-auditing/strategic-consultancy', permanent: true },
