@@ -27,8 +27,8 @@
 .sm-header .drive-language summary span { color: var(--lime); }
 .sm-header .drive-language > div { inset-inline-end: 0; inset-inline-start: auto; color: var(--night); }
 .sm-header .drive-language > div button span { font-size: .88rem; }
-.sm-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .96fr); align-items: center; padding-block: clamp(4rem, 7vw, 7rem) clamp(4rem, 7vw, 7.5rem); }
-.sm-hero-copy { position: relative; z-index: 1; }
+.sm-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .96fr); align-items: center; padding-block: 2rem 4rem; }
+.sm-hero-copy { align-self: start; position: relative; z-index: 1; }
 .sm-kicker, .sm-label { display: flex; align-items: center; gap: .75rem; font: 650 .85rem/1.5 var(--media-sans), sans-serif; letter-spacing: .065em; text-transform: uppercase; }
 .sm-kicker { color: var(--lime); margin: 0 0 1.4rem; }
 .sm-kicker span, .sm-label::before { content: ''; width: 2.1rem; height: 2px; flex: none; background: currentColor; }
@@ -45,11 +45,11 @@
 .sm-art::before { content: ''; position: absolute; z-index: -1; inset: -10%; background: radial-gradient(ellipse at 50% 54%, #24452a75, transparent 66%); }
 .sm-art img { display: block; width: 100%; height: auto; }
 .sm-mission, .sm-contact { background: var(--paper); color: var(--night); }
-.sm-split { display: grid; grid-template-columns: minmax(0, .56fr) minmax(0, 1.44fr); gap: 6%; padding-block: clamp(3.75rem, 7vw, 7.5rem); }
+.sm-split { display: grid; grid-template-columns: minmax(0, .56fr) minmax(0, 1.44fr); gap: 6%; padding-block: clamp(2.5rem, 5vw, 4rem); }
 .sm-label { margin: .4rem 0 1.5rem; align-self: start; }
 .sm-statement { font-size: clamp(2.4rem, 4.1vw, 4.3rem); line-height: 1.08; letter-spacing: -.035em; margin: 0; max-width: 27ch; }
 .sm-description { max-width: 58ch; margin-block: 1.4rem 0; font-size: 1.07rem; color: #42584f; }
-.sm-audiences { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; padding-block: clamp(3.75rem, 7vw, 7rem); }
+.sm-audiences { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; padding-block: clamp(2.5rem, 5vw, 4rem); }
 .sm-audiences section { border-block-start: 1px solid #789081; padding-top: 1.5rem; display: flex; flex-direction: column; align-items: flex-start; }
 .sm-audiences h2, .sm-contact h2 { font-size: clamp(2.9rem, 4.8vw, 4.9rem); line-height: 1.05; letter-spacing: -.035em; margin: 0; }
 .sm-audiences p { color: #c7d2ca; margin-block: 1.3rem 1rem; max-width: 47ch; }
@@ -88,7 +88,7 @@
   .sm-header { min-height: 4.3rem; gap: .75rem; flex-wrap: wrap; padding-block: .9rem; }
   .sm-header nav { order: 2; width: 100%; justify-content: flex-start; gap: 1rem; }
   .sm-header .drive-language { margin-inline-start: auto; }
-  .sm-hero { grid-template-columns: 1fr; padding-block: 3.2rem 1rem; }
+  .sm-hero { grid-template-columns: 1fr; padding-block: 1.5rem 1rem; }
   .sm-hero h1 { max-width: 13ch; font-size: clamp(3.6rem, 12vw, 5.6rem); text-wrap: initial; }
   .sm-art { width: min(90%, 24rem); justify-self: center; margin: .3rem 0 -.3rem; }
   .sm-kicker { margin-bottom: 1.15rem; }
