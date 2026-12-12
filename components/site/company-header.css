@@ -1,4 +1,5 @@
-.company-header { position: relative; z-index: 10; background: #f3f2e9; color: #0c1914; }
+html { scroll-padding-top: 6rem; }
+.company-header { position: sticky; top: 0; z-index: 100; background: #f3f2e9; color: #0c1914; }
 .company-header .company-nav { position: relative; gap: 1.5rem; }
 .company-header .company-logo { display: flex; flex-direction: column; width: fit-content; color: #0c1914; line-height: 1.15; }
 .company-header .company-logo small { margin-top: .35rem; font-size: .68rem; font-weight: 500; letter-spacing: .015em; }

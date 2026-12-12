@@ -1,4 +1,4 @@
-.page { --navy:#0b1f3a; --deep:#17365d; --blue:#4b91c9; --pale:#f3f6fa; --yellow:#fff100; min-height:100vh; overflow:hidden; background:#f3f2ee; color:#050505; }
+.page { --navy:#0b1f3a; --deep:#17365d; --blue:#4b91c9; --pale:#f3f6fa; --yellow:#fff100; min-height:100vh; overflow-x:clip; background:#f3f2ee; color:#050505; }
 .nav { position:absolute; z-index:5; top:0; left:50%; width:min(1500px,calc(100% - 48px)); min-height:86px; transform:translateX(-50%); display:grid; grid-template-columns:1fr auto 1fr; align-items:center; border-bottom:1px solid rgba(255,255,255,.18); color:white; }
 .brand { font-size:21px; font-weight:900; letter-spacing:-.055em; }.brand sup { margin-left:3px; color:#8ec8f5; font-size:8px; letter-spacing:0; vertical-align:top; }
 .nav nav { display:flex; gap:30px; font-size:12px; font-weight:800; }.nav nav a:hover { text-decoration:underline; text-underline-offset:5px; }.nav>div { justify-self:end; }
