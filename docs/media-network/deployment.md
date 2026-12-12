@@ -1,5 +1,7 @@
 # Deployment, operations and rollback
 
+For the deployed Vercel/Neon/n8n configuration and live verification evidence, see [production signup](production-signup.md).
+
 ## Storage choice (read first)
 
 * **PostgreSQL (recommended; required for serverless or more than one instance).** Create an empty database and a role for the app

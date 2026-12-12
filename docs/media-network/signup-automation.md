@@ -1,5 +1,7 @@
 # Signup and automation verification
 
+**Production update (12 December 2026):** Signup and scheduled maintenance are now live. See [production setup and verification](production-signup.md). The local configuration below is historical; its maintenance workflow is disabled.
+
 Verified on 5 December 2026 against the local site at http://127.0.0.1:3517 and the existing ca-n8n installation on the VPS.
 
 ## Customer journey
