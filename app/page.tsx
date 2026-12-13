@@ -4,28 +4,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { CompanyHeader } from '@/components/site/company-header';
 import { NewProductPopup } from './new-product-popup';
-import { ConsultingLink, HomeConsultingSection } from '../components/consulting/client-bits';
-import { MediaNetworkLink } from '../components/media-network/home-link';
-import { homeSection } from '../lib/consulting/content';
+import { HomeConsultingSection } from '../components/consulting/client-bits';
 
-type Project = {
-  name: string;
-  detail: string;
-  tone: string;
-  href?: string;
-  external?: boolean;
-  image?: string;
-  imageAlt?: string;
-};
-
-const projects: Project[] = [
-  { name: 'RSViP Online', detail: 'Scheduling, booking pages and calendar sync', tone: 'rsvip', href: 'https://rsviponline.com', external: true },
-  { name: 'Connection Grid', detail: 'Modular integration for public institutions and enterprises', tone: 'connectgrid', href: '/connectgrid' },
-  { name: 'Delicious Fitness', detail: 'Social food and meal preparation · Preview', tone: 'green', href: 'https://staging.deliciousfitness.eu', external: true, image: '/projects/delicious-fitness.webp', imageAlt: 'Delicious Fitness mobile app preview' },
-  { name: 'SaaSolution Drive', detail: 'Private cloud storage and offline-first Edge/NAS sync', tone: 'drive', href: '/drive' },
-  { name: 'hospitalityOS', detail: 'Multilingual hotel website and brand platform', tone: 'hospitalityos', href: 'https://hospitalityos.es/en', external: true, image: '/projects/hospitalityos.svg', imageAlt: 'HospitalityOS official network mark' },
-  { name: 'HospitalityTV', detail: 'A smarter in-room guest experience', tone: 'hospitalitytv', href: 'https://hospitalitytv.es/en', external: true, image: '/projects/hospitalitytv.webp', imageAlt: 'HospitalityTV guest-screen preview' },
-];
+import { projects } from '../lib/company-projects';
+import { CompanyFooter } from '../components/site/company-footer';
 
 const methods = [
   ['01', 'Discover', 'We audit, interview and pressure-test the brief. You leave with clarity, not another presentation.'],
@@ -78,11 +60,7 @@ export default function CompanyHome() {
               </>
             );
 
-            return project.href ? (
-              <a className={`project-tile ${project.tone}-tile`} href={project.href} key={project.name} aria-label={`Open ${project.name}`} {...(project.external ? { target: '_blank', rel: 'noopener' } : {})}>{content}</a>
-            ) : (
-              <article className="project-tile" key={project.name}>{content}</article>
-            );
+            return <a className={`project-tile ${project.tone}-tile`} href={`/products#${project.id}`} key={project.id} aria-label={`Open ${project.name}`}>{content}</a>;
           })}
         </div>
         </div>
@@ -160,54 +138,7 @@ export default function CompanyHome() {
         <a href={BOOKING_URL}>Start a conversation <span>↗</span></a>
       </section>
 
-      <footer className="company-footer" id="footer">
-        <div className="footer-intro">
-          <h2>SaaSolutions</h2>
-          <p>Practical software for international markets.</p>
-          <span>SaaSolutions builds and operates useful software for businesses, governments and international markets.</span>
-        </div>
-        <div className="footer-menu">
-          <section>
-            <h3>Company</h3>
-            <a href="#about">About us</a>
-            <Link href="/mission-vision">Mission &amp; vision</Link>
-            <ConsultingLink page="landing" label={homeSection.links[0].label} />
-            <ConsultingLink page="public" label={homeSection.links[1].label} />
-            <ConsultingLink page="private" label={homeSection.links[2].label} />
-            <ConsultingLink page="healthcheck" label={homeSection.links[3].label} />
-            <Link href="/careers">Careers / Vacancies</Link>
-            <Link href="/partners">Partners</Link>
-            <a href="mailto:hello@saasolution.es">Contact</a>
-          </section>
-          <section>
-            <h3>Products</h3>
-            <a href="https://hospitalityos.es/en" target="_blank" rel="noopener">hospitalityOS</a>
-            <a href="https://hospitalitytv.es/en" target="_blank" rel="noopener">HospitalityTV</a>
-            <Link href="/connectgrid">Connection Grid</Link>
-            <a href="https://staging.deliciousfitness.eu" target="_blank" rel="noopener">Delicious Fitness (preview)</a>
-            <a href="https://rsviponline.com" target="_blank" rel="noopener">RSViP Online</a>
-            <MediaNetworkLink />
-            <Link href="/drive">SaaSolution Drive</Link>
-            <Link href="/drive/edge">SaaSolution Drive Edge / NAS</Link>
-          </section>
-          <section>
-            <h3>Resources</h3>
-            <Link href="/blog">Blog</Link>
-            <Link href="/help-center">Help centre</Link>
-            <Link href="/docs">Documentation</Link>
-            <Link href="/api">API</Link>
-            <Link href="/support">Support</Link>
-          </section>
-          <section>
-            <h3>Legal</h3>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/cookies">Cookies</Link>
-            <Link href="/legal">Legal notice</Link>
-          </section>
-        </div>
-        <div className="footer-bottom"><small>© 2026 SaaSolution SL · Ceuta, Spain</small><a className="footer-locations" href="#global-presence"><span>Ceuta · Current</span><span>Asunción · Q2 2027 · Planned</span><span>Cebu City · Q4 2027 · Planned</span></a></div>
-      </footer>
+      <CompanyFooter />
     </main>
   );
 }

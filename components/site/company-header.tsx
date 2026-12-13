@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { DriveLanguageSwitcher, useSiteLocale } from '@/app/i18n/language-provider';
 import { pathFor } from '@/lib/consulting/routes';
 import { mnPath, type Lang } from '@/lib/media-network/routes';
@@ -18,18 +19,19 @@ const labels = {
 
 export function CompanyHeader({ lang, media = false }: { lang?: Lang; media?: boolean }) {
   const { locale } = useSiteLocale();
+  const pathname = usePathname();
   const currentLang = lang ?? locale;
   const [about, products, consulting, method, contact, menu, navigation] = labels[currentLang];
   const base = '/';
   const links = [
     { label: about, href: base + '#about' },
-    { label: products, href: base + '#work' },
+    { label: products, href: '/products', current: pathname === '/products' },
     { label: consulting, href: pathFor(currentLang === 'es' ? 'es' : 'en', 'landing') },
     { label: 'SaaSolution Media', href: mnPath(currentLang, 'landing'), current: media },
     { label: method, href: base + '#method' },
     { label: contact, href: base + '#contact' },
   ];
-  const items = links.map(link => <a key={link.href} href={link.href} aria-current={link.current ? 'true' : undefined}>{link.label}</a>);
+  const items = links.map(link => <a key={link.href} href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}</a>);
   return <header className="company-header" data-i18n-skip dir={currentLang === 'ar' ? 'rtl' : 'ltr'}>
     <div className="company-nav">
       <Link href="/" className="company-logo" prefetch={false}>
