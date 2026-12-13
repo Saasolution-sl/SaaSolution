@@ -1,16 +1,18 @@
+import aboutTranslations from './about-translations.json';
 import translations from './translations.json';
 import manualOverrides from './manual-overrides.json';
 import consultingTranslations from '../../lib/consulting/translations.json';
 import type { Locale } from './language-provider';
 
 type TranslationTable = Partial<Record<Exclude<Locale, 'en'>, Record<string, string>>>;
+const aboutTable = aboutTranslations as TranslationTable;
 const generatedTable = translations as TranslationTable;
 const overrideTable = manualOverrides as TranslationTable;
 const consultingTable = consultingTranslations as TranslationTable;
 const table = Object.fromEntries(
   (['es', 'nl', 'ar', 'pt', 'fr', 'de'] as const).map((locale) => [
     locale,
-    { ...generatedTable[locale], ...consultingTable[locale], ...overrideTable[locale] },
+    { ...generatedTable[locale], ...consultingTable[locale], ...overrideTable[locale], ...aboutTable[locale] },
   ]),
 ) as TranslationTable;
 const renderedText = new WeakMap<Text, string>();

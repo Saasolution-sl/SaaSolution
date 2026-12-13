@@ -445,3 +445,5 @@ html[dir="rtl"] .edge-code-block,html[dir="rtl"] .edge-code-block * { direction:
   .support-timeline article { min-height:180px; }
   .footer-locations { flex-direction:column; }
 }
+
+.company-about-link { align-self:start; font-size:14px; font-weight:800; text-decoration:underline; text-underline-offset:5px; }
