@@ -121,6 +121,39 @@ export default function CompanyHome() {
         </div>
       </section>
 
+      <section className="company-global" id="global-presence" aria-labelledby="global-presence-title">
+        <div>
+          <span>Global presence</span>
+          <h2 id="global-presence-title">Local teams.<br /><em>Connected support.</em></h2>
+          <p>Our headquarters is in Ceuta. Planned hubs in Paraguay and the Philippines will extend our support across time zones.</p>
+        </div>
+        <ol className="office-grid support-timeline" aria-label="Support expansion timeline">
+          <li>
+            <article className="active-office">
+              <small>Today · Global headquarters</small>
+              <h3>Ceuta</h3><p>Spain</p>
+              <b>Current location</b>
+            </article>
+          </li>
+          <li>
+            <article>
+              <small>Q2 2027 · Planned opening</small>
+              <h3>Asunción</h3><p>Paraguay</p>
+              <b>Planned Americas hub</b>
+            </article>
+          </li>
+          <li>
+            <article>
+              <small>Q4 2027 · Planned opening</small>
+              <h3>Cebu City</h3><p>Philippines</p>
+              <b>Planned Asia-Pacific hub</b>
+            </article>
+          </li>
+        </ol>
+        <p className="support-timeline-note">Opening dates are targets. Support coverage will expand as each planned hub opens.</p>
+        <Link className="support-timeline-link" href="/support">Contact support <span aria-hidden="true">↗</span></Link>
+      </section>
+
       <section className="company-contact" id="contact">
         <p>Partner with us</p>
         <h2>Ready to build something<br /><em>people talk about?</em></h2>
@@ -173,7 +206,7 @@ export default function CompanyHome() {
             <Link href="/legal">Legal notice</Link>
           </section>
         </div>
-        <div className="footer-bottom"><small>© 2026 SaaSolution SL · Ceuta, Spain</small></div>
+        <div className="footer-bottom"><small>© 2026 SaaSolution SL · Ceuta, Spain</small><a className="footer-locations" href="#global-presence"><span>Ceuta · Current</span><span>Asunción · Q2 2027 · Planned</span><span>Cebu City · Q4 2027 · Planned</span></a></div>
       </footer>
     </main>
   );

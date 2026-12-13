@@ -422,3 +422,26 @@ html[dir="rtl"] .edge-code-block,html[dir="rtl"] .edge-code-block * { direction:
 .project-visual.hospitalitytv { background:#eef8f9; }
 .project-art.hospitalityos-art { padding:56px; object-fit:contain; filter:drop-shadow(0 12px 26px rgba(212,168,67,.28)); }
 .project-art.hospitalitytv-art { object-position:center; }
+
+/* Current headquarters and planned support hubs, in opening order. */
+.support-timeline { list-style:none; padding:0; margin-top:40px; gap:20px; }
+.support-timeline li { min-width:0; position:relative; padding-top:24px; border-top:2px dashed #7b817b; }
+.support-timeline li::before { content:''; position:absolute; top:-7px; inset-inline-start:0; width:12px; height:12px; border-radius:50%; background:var(--company-bg); border:2px solid #050505; }
+.support-timeline li:first-child { border-top-style:solid; border-top-color:#050505; }
+.support-timeline li:first-child::before { background:#050505; }
+.support-timeline article { min-height:210px; height:100%; gap:8px; padding:24px; }
+.support-timeline small { font-size:11px; line-height:1.5; }
+.support-timeline h3 { font-size:clamp(28px,3vw,42px); overflow-wrap:anywhere; }
+.support-timeline p { margin:0 0 16px; }
+.support-timeline-note { max-width:750px; margin:24px 0 12px; color:#4e5650; font-size:14px; line-height:1.6; }
+.support-timeline-link { display:inline-flex; gap:16px; font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
+.footer-locations { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:11px; line-height:1.6; }
+.footer-locations:hover { text-decoration:underline; }
+@media(max-width:1100px) {
+  .support-timeline { gap:16px; }
+  .support-timeline li { padding-top:0; padding-inline-start:22px; border-top:0; border-inline-start:2px dashed #7b817b; }
+  .support-timeline li:first-child { border-top:0; border-inline-start-style:solid; }
+  .support-timeline li::before { top:0; inset-inline-start:-7px; }
+  .support-timeline article { min-height:180px; }
+  .footer-locations { flex-direction:column; }
+}
