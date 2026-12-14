@@ -14,7 +14,7 @@ export function CompanyFooter() {
         <div className="footer-menu">
           <section>
             <h3>Company</h3>
-            <Link href="/#about">About us</Link>
+            <Link href="/about">About us</Link>
             <Link href="/mission-vision">Mission &amp; vision</Link>
             <ConsultingLink page="landing" label={homeSection.links[0].label} />
             <ConsultingLink page="public" label={homeSection.links[1].label} />
