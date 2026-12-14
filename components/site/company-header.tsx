@@ -24,7 +24,7 @@ export function CompanyHeader({ lang, media = false }: { lang?: Lang; media?: bo
   const [about, products, consulting, method, contact, menu, navigation] = labels[currentLang];
   const base = '/';
   const links = [
-    { label: about, href: base + '#about' },
+    { label: about, href: '/about', current: pathname === '/about' },
     { label: products, href: '/products', current: pathname === '/products' },
     { label: consulting, href: pathFor(currentLang === 'es' ? 'es' : 'en', 'landing') },
     { label: 'SaaSolution Media', href: mnPath(currentLang, 'landing'), current: media },

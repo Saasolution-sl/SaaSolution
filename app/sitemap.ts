@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://saasolution.es';
   return [
     { url: `${baseUrl}/`, changeFrequency: 'monthly', priority: 1 },
+    { url: `${baseUrl}/about`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${baseUrl}/products`, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${baseUrl}/drive`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/drive/edge`, changeFrequency: 'weekly', priority: 0.9 },

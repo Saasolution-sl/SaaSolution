@@ -1,3 +1,4 @@
+import aboutTranslations from './about-translations.json';
 import translations from './translations.json';
 import manualOverrides from './manual-overrides.json';
 import consultingTranslations from '../../lib/consulting/translations.json';
@@ -19,7 +20,10 @@ const originalText = new WeakMap<Text, string>();
 const originalAttributes = new WeakMap<Element, Record<string, string>>();
 
 export function translatePage(locale: Locale) {
-  const dictionary = locale === 'en' ? undefined : table[locale];
+  const dictionary = locale === 'en' ? undefined : {
+    ...table[locale],
+    ...(window.location.pathname === '/about' ? (aboutTranslations as TranslationTable)[locale] : {}),
+  };
 
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let current = walker.nextNode() as Text | null;
