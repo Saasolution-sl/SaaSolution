@@ -46,6 +46,26 @@ export function runFilm(root: HTMLElement) {
   // On an upright screen only the middle of the scene is visible, so the grab happens further in.
   const inward = (p: number) => upright ? .19 * span(p, T.across, T.grab) * (1 - ease(span(p, T.lift, T.worn))) : 0;
 
+  // At the top of the page the bear sometimes swats at a pointer that stays near his face, and always just misses.
+  const REST = 6000, TRIES = 3, SWAT = 1250, TOP = .004;
+  let px = 0, py = 0, near = 0, tries = 0, rested = 0, swatAt = -1, aimX = 0, aimY = 0, overLink = false;
+  const onFace = (x: number, y: number) => ((x - vw / 2) / (W * .24)) ** 2 + ((y - scene.offsetTop - H * .42) / (H * .4)) ** 2 < 1;
+  const startSwat = (time: number) => { swatAt = time; near = 0; };
+  function watchPointer(time: number, dt: number) {
+    if (swatAt >= 0) { if (time - swatAt > SWAT) { swatAt = -1; rested = time + REST; } return; }
+    near = cur < TOP && aware && !overLink && tries < TRIES && time > rested && onFace(px, py) ? near + dt : 0;
+    if (near > 550) { tries++; startSwat(time); }
+  }
+  /** The swatting paw at this moment: fingertip x and y in pixels of the scene, size, turn. The last value is how far he leans in. */
+  function swat(p: number, time: number) {
+    const t = swatAt < 0 ? -1 : (time - swatAt) / SWAT; if (t < 0 || t >= 1) return null;
+    if (t < .4) { aimX = px; aimY = py; } // he commits, and by then it is too late
+    const rise = out(span(t, .14, .42)), sweep = ease(span(t, .36, .6)), drop = Math.max(ease(span(t, .66, 1)), span(p, TOP, .03));
+    const side = aimX < vw / 2 ? -1 : 1, size = upright ? .7 : .72, below = vh - scene.offsetTop + W * .16;
+    const x = aimX - (vw - W) / 2 + side * W * mix(.1, -.07, sweep), y = aimY - scene.offsetTop + H * (.13 - .05 * Math.sin(Math.PI * sweep));
+    return [x, mix(mix(below, y, rise), below, drop), size, 90 - side * mix(8, 34, sweep), Math.sin(Math.PI * span(t, 0, .9)) * (1 - span(p, TOP, .03))];
+  }
+
   function drawScene(p: number, time: number) {
     const out_ = p >= T.inside + .005; scene.style.visibility = out_ ? 'hidden' : 'visible'; if (out_) { if (gaze) gaze.canvas.style.visibility = 'hidden'; for (const e of [bear, open, glass, headset, paw]) e.style.visibility = 'hidden'; return; }
     const hit = Math.sin(Math.PI * span(p, T.worn - .004, T.worn + .02)), slam = Math.sin(Math.PI * span(p, .075, .125));
@@ -53,10 +73,12 @@ export function runFilm(root: HTMLElement) {
     // The visor's middle travels to the middle of the screen during the push.
     const fy = scene.offsetTop + H * .3765, dy = (vh / 2 - fy) * ease(push), calm = 1 - span(p, .25, T.push);
     const breathe = Math.sin(time / 1500) * .0022 * (1 - span(p, .02, .06));
-    scene.style.transform = `translate(${mx * 12 * calm + slam * 9 * Math.sin(p * 1900)}px, ${dy + slam * 6 * Math.cos(p * 1500)}px) scale(${s + breathe})`;
+    const swipe = p < T.swipe ? swat(p, time) : null, lean = swipe ? swipe[4] * .022 : 0;
+    scene.style.transform = `translate(${mx * 12 * calm + slam * 9 * Math.sin(p * 1900)}px, ${dy + slam * 6 * Math.cos(p * 1500)}px) scale(${s + breathe + lean})`;
 
     const [tx, ty, size, turn] = track(PAW, p), arc = Math.sin(Math.PI * ease(span(p, T.lift, T.worn))) * .05;
-    const pawOn = p > T.swipe && p < T.gone; paw.style.visibility = pawOn ? 'visible' : 'hidden';
+    const pawOn = p > T.swipe && p < T.gone; paw.style.visibility = pawOn || swipe ? 'visible' : 'hidden';
+    if (swipe) paw.style.transform = `translate(${swipe[0] - .06 * W}px, ${swipe[1] - W * .225}px) rotate(${swipe[3]}deg) scale(${swipe[2]})`;
     if (pawOn) paw.style.transform = `translate(${(tx + inward(p) - .06) * W}px, ${(ty - arc) * H - W * .225}px) rotate(${turn}deg) scale(${size})`;
 
     const [hx, hy, hs, hr] = track(SET, p), landed = p >= T.worn;
@@ -103,22 +125,29 @@ export function runFilm(root: HTMLElement) {
 
   const target = () => clamp(-film.getBoundingClientRect().top / (film.offsetHeight - vh));
   function frame(time: number) {
-    const beat = Math.min(6, (time - before) * .06); before = time;
+    const dt = Math.min(100, time - before), beat = dt * .06; before = time;
     const goal = target(); cur += (goal - cur) * (1 - .86 ** beat); if (Math.abs(goal - cur) < .00002) cur = goal;
     mx += (gx - mx) * (1 - .94 ** beat); my += (gy - my) * (1 - .94 ** beat);
     watching += (aware - watching) * (1 - .94 ** beat);
     const idle = cur === last && Math.abs(aware - watching) < .002 && Math.abs(gx - mx) < .002 && Math.abs(gy - my) < .002;
+    watchPointer(time, dt);
     if (!idle || cur < .06) {
       drawScene(cur, time); drawWorld(cur);
       show(intro, 1 - span(cur, .025, .065)); show(puton, Math.min(span(cur, .285, .31), 1 - span(cur, .365, .385)));
     }
     last = cur; request = requestAnimationFrame(frame);
   }
-  const point = (e: PointerEvent) => { gx = e.clientX / vw * 2 - 1; gy = e.clientY / vh * 2 - 1; aware = 1; };
+  const point = (e: PointerEvent) => { gx = e.clientX / vw * 2 - 1; gy = e.clientY / vh * 2 - 1; aware = 1; px = e.clientX; py = e.clientY; overLink = e.target instanceof Element && !!e.target.closest('a, button, summary, input'); };
   const leave = () => { gx = gy = aware = 0; };
+  // Without a mouse, a tap on the bear does the same.
+  const tap = (e: MouseEvent) => {
+    if ((e as PointerEvent).pointerType === 'mouse' || cur >= TOP || swatAt >= 0 || !onFace(e.clientX, e.clientY) || (e.target as Element).closest('a, button, summary, input')) return;
+    px = e.clientX; py = e.clientY; startSwat(performance.now());
+  };
+  stage.addEventListener('click', tap);
   addEventListener('resize', measure);
   if (mouse) { addEventListener('pointermove', point, { passive: true }); document.documentElement.addEventListener('pointerleave', leave); }
   root.querySelectorAll<HTMLImageElement>('.osd-stage img').forEach(i => { i.decode().catch(() => {}); });
   measure(); cur = target(); request = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(request); removeEventListener('resize', measure); removeEventListener('pointermove', point); document.documentElement.removeEventListener('pointerleave', leave); gaze?.stop(); };
+  return () => { cancelAnimationFrame(request); stage.removeEventListener('click', tap); removeEventListener('resize', measure); removeEventListener('pointermove', point); document.documentElement.removeEventListener('pointerleave', leave); gaze?.stop(); };
 }
