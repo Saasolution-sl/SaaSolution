@@ -13,6 +13,7 @@
   .osd-bar a { white-space: nowrap; padding: 10px 0; }
   .osd-bar a:hover { text-decoration: underline; text-underline-offset: 5px; }
   .osd-maker { font-size: 20px; font-weight: 900; letter-spacing: -.055em; }
+  .osd-maker sup { margin-left: 3px; color: #8ec8f5; font-size: 8px; letter-spacing: 0; vertical-align: top; }
   .osd-product { height: 20px; width: auto; }
   .osd-bar nav { display: flex; align-items: center; gap: 28px; grid-column: 3; justify-self: end; }
   .osd-maker { justify-self: start; }
