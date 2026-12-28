@@ -29,7 +29,6 @@ const inventory = [
   ...projects.map(p => ({ id: p.id, name: p.id === 'connectgrid' ? 'ConnectGrid' : p.name })),
   ...productPages.filter(p => !projects.some(project => project.id === p.slug)).map(p => ({ id: p.slug, name: p.title })),
   // Products without a carousel entry.
-  { id: 'osolution', name: 'OSolution DevDesk' },
   { id: 'viyra', name: 'Viyra' },
   { id: 'nfticketservice', name: 'NFTicketservice' },
 ];

@@ -47,6 +47,8 @@ export default function CompanyHome() {
                     <><Image src="/og.png" alt="SaaSolution Drive — Your files. Quietly protected." fill sizes="(max-width: 700px) 78vw, 360px" priority /><span className="drive-edge-chip">Edge / NAS</span></>
                   ) : project.tone === 'rsvip' ? (
                     <><Image src="/rsvip/og.png" alt="RSViP Online — Scheduling software that stays yours." fill sizes="(max-width: 700px) 78vw, 360px" /><span className="drive-edge-chip">New</span></>
+                  ) : project.tone === 'osolution' ? (
+                    <><Image src={project.image!} alt={project.imageAlt!} fill sizes="(max-width: 700px) 78vw, 360px" /><span className="drive-edge-chip">In development</span></>
                   ) : project.tone === 'connectgrid' ? (
                     <><span>{String(index + 1).padStart(2, '0')}</span><svg className="connectgrid-mark" viewBox="0 0 120 120" aria-hidden="true"><path d="M28 28 60 60 92 28M28 92 60 60 92 92" /><rect x="43" y="43" width="34" height="34" rx="8" /><circle cx="28" cy="28" r="7" /><circle cx="92" cy="28" r="7" /><circle cx="28" cy="92" r="7" /><circle cx="92" cy="92" r="7" /><circle cx="60" cy="60" r="9" /></svg></>
                   ) : project.image ? (
