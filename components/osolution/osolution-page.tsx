@@ -8,6 +8,9 @@ import { copy } from './copy';
 import { runFilm } from './film';
 
 const at = (file: string) => `/osolution/${file}`;
+/** Where the wearer sits, and which place each chapter happens in. */
+const places = ['plane', 'train', 'car', 'bus'];
+const placeOf = [0, 0, 1, 1, 2, 2, 3];
 const windows = [
   { file: 'win-home.webp', width: 2063, height: 1209, side: 'centre' },
   { file: 'win-ai.webp', width: 1590, height: 930, side: 'right' },
@@ -44,15 +47,15 @@ export function OSolutionPage() {
   return <main className="osd" ref={page} lang={locale} dir="ltr" data-i18n-skip>
     <section className="osd-film" aria-label="OSolution DevDesk">
       <div className="osd-stage">
-        <div className="osd-world" aria-hidden="true" />
+        <div className="osd-world" aria-hidden="true">{places.map(place => <img src={at(`scene-${place}.webp`)} alt="" data-from={placeOf.indexOf(places.indexOf(place))} key={place} />)}</div>
 
         <div className="osd-chapters">
           {t.chapters.map(([start, end, text, alt], i) => {
             const win = windows[i];
-            return <article className={win ? 'osd-ch' : 'osd-ch osd-wall'} data-side={win?.side ?? 'wall'} data-small={win?.small} key={i}>
+            return <article className={win ? 'osd-ch' : 'osd-ch osd-wall'} data-side={win?.side ?? 'wall'} data-place={places[placeOf[i]]} data-small={win?.small} key={i}>
               {win ? <img className="osd-win" src={at(win.file)} width={win.width} height={win.height} alt={alt} />
                 : <div className="osd-win" role="img" aria-label={alt}>{windows.slice(1, 5).map(w => <img src={at(w.file)} alt="" key={w.file} />)}</div>}
-              <div className="osd-cap" dir={dir}><h2>{start} <em>{end}</em></h2><p>{text}</p></div>
+              <div className="osd-cap" dir={dir}><p className="osd-place">{t.places[placeOf[i]]}</p><h2>{start} <em>{end}</em></h2><p>{text}</p></div>
             </article>;
           })}
         </div>

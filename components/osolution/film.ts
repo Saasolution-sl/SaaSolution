@@ -2,7 +2,7 @@
 export function runFilm(root: HTMLElement) {
   const $ = (s: string) => root.querySelector(s) as HTMLElement;
   const film = $('.osd-film'), stage = $('.osd-stage'), scene = $('.osd-scene'), word = $('.osd-word'), bear = $('.osd-bear'), open = $('.osd-open'), glass = $('.osd-glass');
-  const headset = $('.osd-headset'), paw = $('.osd-paw'), world = $('.osd-world'), intro = $('.osd-intro'), puton = $('.osd-puton'), chapters = [...root.querySelectorAll<HTMLElement>('.osd-ch')];
+  const headset = $('.osd-headset'), paw = $('.osd-paw'), world = $('.osd-world'), intro = $('.osd-intro'), puton = $('.osd-puton'), places = [...world.children] as HTMLElement[], chapters = [...root.querySelectorAll<HTMLElement>('.osd-ch')];
 
   // Film timing, as fractions of the scroll. Everything below is a pure function of the scroll position.
   const T = { swipe: .05, across: .12, grab: .16, lift: .185, worn: .265, release: .285, gone: .335, boot: .33, push: .35, inside: .46, end: .985 };
@@ -70,6 +70,10 @@ export function runFilm(root: HTMLElement) {
   function drawWorld(p: number) {
     const on = p > T.boot; world.style.visibility = 'visible'; world.style.opacity = on ? '1' : '.001';
     world.style.transform = `translate(${mx * -14}px, ${my * -10}px) scale(${1.14 - .1 * span(p, T.boot, T.end)})`;
+    // Each place fades in over the one before it, just as its first chapter arrives. Scrolling makes the ride sway a little.
+    const at = (p - T.inside) / step, ride = `translate(${Math.sin(p * 95) * .35}%, ${Math.sin(p * 210) * .22}%) rotate(${Math.sin(p * 70) * .18}deg)`;
+    const seen = places.map(el => +el.dataset.from! === 0 ? 1 : ease(span(at, +el.dataset.from! - .3, +el.dataset.from! + .12)));
+    places.forEach((el, k) => { const covered = seen[k + 1] === 1; el.style.opacity = `${Math.max(seen[k], .001)}`; el.style.visibility = covered ? 'hidden' : 'visible'; el.style.transform = ride; });
     chapters.forEach((ch, i) => {
       const [win, cap] = [...ch.children] as HTMLElement[];
       const a = T.inside + i * step, first = i === 0, final = i === chapters.length - 1;

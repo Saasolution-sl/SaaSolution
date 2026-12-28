@@ -7,6 +7,7 @@ const en = {
   nav: ['Page', 'Skip to details', 'Contact'],
   hero: ['Your workspace.', 'Beyond screens.', 'AI, code editor, terminal, files and Git in windows around you. Designed for standalone mixed reality headsets. In development.'],
   putOn: ['Put your', 'desk on'],
+  places: ['On the plane', 'On the train', 'In the back seat', 'On the bus'],
   chapters: [
     ['Everything,', 'around you', 'Your tools open as floating windows, so your workspace is no longer the size of a monitor.', 'Home window with recent projects, battery, memory, storage and local AI status'],
     ['AI that runs', 'on the headset', 'Ask about your work with a language model on the device. With a local model, your conversations stay there too.', 'AI Engineer window answering a question about sorting notes, with a code sample'],
@@ -17,7 +18,7 @@ const en = {
     ['Arrange it', 'your way', 'Switch between window layouts to suit the task.', 'Four windows arranged side by side: AI, editor, terminal and Git'],
   ],
   status: ['Where', 'we are', 'DevDesk is an early alpha. The main tools run on PC and in an Android emulator.', 'Testing on a real headset comes next, covering hand control, comfort, speed and battery life. It is built to work without a PC or an internet connection. Features may change before release.', 'Tell us how you would use it, or ask to hear when testing opens.', 'Contact us'],
-  note: 'The windows show a development version with demonstration data. The bear scene is a composed image.',
+  note: 'The windows show a development version with demonstration data. The bear and travel scenes are composed images. Use while travelling has not been tested yet.',
 };
 
 const es: typeof en = {
@@ -26,6 +27,7 @@ const es: typeof en = {
   nav: ['Página', 'Ir a los detalles', 'Contacto'],
   hero: ['Tu espacio de trabajo.', 'Más allá de las pantallas.', 'IA, editor de código, terminal, archivos y Git en ventanas a tu alrededor. Diseñado para visores autónomos de realidad mixta. En desarrollo.'],
   putOn: ['Ponte', 'tu escritorio'],
+  places: ['En el avión', 'En el tren', 'En el asiento trasero', 'En el autobús'],
   chapters: [
     ['Todo,', 'a tu alrededor', 'Tus herramientas se abren como ventanas flotantes, así que tu espacio de trabajo ya no tiene el tamaño de un monitor.', 'Ventana de inicio con proyectos recientes, batería, memoria, almacenamiento y estado de la IA local'],
     ['IA que funciona', 'en el visor', 'Pregunta sobre tu trabajo a un modelo de lenguaje en el dispositivo. Con un modelo local, tus conversaciones también se quedan ahí.', 'Ventana de AI Engineer que responde a una pregunta sobre cómo ordenar notas, con un ejemplo de código'],
@@ -36,7 +38,7 @@ const es: typeof en = {
     ['Organízalo', 'a tu manera', 'Cambia la disposición de las ventanas según la tarea.', 'Cuatro ventanas una al lado de otra: IA, editor, terminal y Git'],
   ],
   status: ['En qué punto', 'estamos', 'DevDesk es una versión alfa temprana. Las herramientas principales funcionan en PC y en un emulador de Android.', 'El siguiente paso es probarlo en un visor real: control con las manos, comodidad, velocidad y batería. Está pensado para funcionar sin PC ni conexión a internet. Las funciones pueden cambiar antes del lanzamiento.', 'Cuéntanos cómo lo usarías o pídenos que te avisemos cuando se abran las pruebas.', 'Contactar'],
-  note: 'Las ventanas muestran una versión en desarrollo con datos de demostración. La escena del oso es una imagen compuesta.',
+  note: 'Las ventanas muestran una versión en desarrollo con datos de demostración. Las escenas del oso y de los viajes son imágenes compuestas. El uso durante un viaje aún no se ha probado.',
 };
 
 const nl: typeof en = {
@@ -45,6 +47,7 @@ const nl: typeof en = {
   nav: ['Pagina', 'Naar de details', 'Contact'],
   hero: ['Jouw werkplek.', 'Voorbij het scherm.', 'AI, code-editor, terminal, bestanden en Git in vensters om je heen. Ontworpen voor zelfstandige mixed-realityheadsets. In ontwikkeling.'],
   putOn: ['Zet je', 'bureau op'],
+  places: ['In het vliegtuig', 'In de trein', 'Op de achterbank', 'In de bus'],
   chapters: [
     ['Alles', 'om je heen', 'Je tools openen als zwevende vensters, dus je werkplek is niet langer zo groot als een monitor.', 'Startvenster met recente projecten, batterij, geheugen, opslag en status van de lokale AI'],
     ['AI die draait', 'op de headset', 'Stel vragen over je werk aan een taalmodel op het apparaat. Met een lokaal model blijven ook je gesprekken daar.', 'Venster van AI Engineer met een antwoord op een vraag over het sorteren van notities, met een codevoorbeeld'],
@@ -55,7 +58,7 @@ const nl: typeof en = {
     ['Deel het in', 'zoals jij wilt', 'Wissel tussen vensterindelingen die bij je taak passen.', 'Vier vensters naast elkaar: AI, editor, terminal en Git'],
   ],
   status: ['Waar', 'we staan', 'DevDesk is een vroege alfaversie. De belangrijkste tools werken op pc en in een Android-emulator.', 'De volgende stap is testen op een echte headset: handbediening, comfort, snelheid en batterijduur. Het is gemaakt om zonder pc of internetverbinding te werken. Functies kunnen vóór de release nog veranderen.', 'Vertel ons hoe je het zou gebruiken, of vraag ons je te laten weten wanneer het testen begint.', 'Neem contact op'],
-  note: 'De vensters tonen een ontwikkelversie met demonstratiegegevens. De scène met de beer is een samengesteld beeld.',
+  note: 'De vensters tonen een ontwikkelversie met demonstratiegegevens. De scènes met de beer en onderweg zijn samengestelde beelden. Gebruik tijdens het reizen is nog niet getest.',
 };
 
 const de: typeof en = {
@@ -64,6 +67,7 @@ const de: typeof en = {
   nav: ['Seite', 'Zu den Details', 'Kontakt'],
   hero: ['Ihr Workspace.', 'Jenseits des Bildschirms.', 'KI, Code-Editor, Terminal, Dateien und Git in Fenstern um Sie herum. Entwickelt für eigenständige Mixed-Reality-Headsets. In Entwicklung.'],
   putOn: ['Desk', 'aufsetzen'],
+  places: ['Im Flugzeug', 'Im Zug', 'Auf dem Rücksitz', 'Im Bus'],
   chapters: [
     ['Alles', 'um Sie herum', 'Ihre Werkzeuge öffnen sich als schwebende Fenster. So ist Ihr Arbeitsplatz nicht mehr auf die Größe eines Monitors beschränkt.', 'Startfenster mit aktuellen Projekten, Akku, Arbeitsspeicher, Speicherplatz und Status der lokalen KI'],
     ['KI, die', 'auf dem Headset läuft', 'Stellen Sie einem Sprachmodell auf dem Gerät Fragen zu Ihrer Arbeit. Mit einem lokalen Modell bleiben auch Ihre Gespräche dort.', 'Fenster von AI Engineer mit der Antwort auf eine Frage zum Sortieren von Notizen und einem Codebeispiel'],
@@ -74,7 +78,7 @@ const de: typeof en = {
     ['Anordnen,', 'wie Sie möchten', 'Wechseln Sie zwischen Fensteranordnungen, passend zur Aufgabe.', 'Vier Fenster nebeneinander: KI, Editor, Terminal und Git'],
   ],
   status: ['Wo wir', 'stehen', 'DevDesk ist eine frühe Alphaversion. Die wichtigsten Werkzeuge laufen auf dem PC und in einem Android-Emulator.', 'Als Nächstes folgen Tests auf einem echten Headset: Handsteuerung, Komfort, Geschwindigkeit und Akkulaufzeit. DevDesk ist dafür gebaut, ohne PC und ohne Internetverbindung zu funktionieren. Funktionen können sich vor der Veröffentlichung noch ändern.', 'Erzählen Sie uns, wie Sie DevDesk nutzen würden, oder lassen Sie sich informieren, wenn die Tests beginnen.', 'Kontakt aufnehmen'],
-  note: 'Die Fenster zeigen eine Entwicklungsversion mit Demonstrationsdaten. Die Szene mit dem Bären ist ein zusammengesetztes Bild.',
+  note: 'Die Fenster zeigen eine Entwicklungsversion mit Demonstrationsdaten. Die Szenen mit dem Bären und unterwegs sind zusammengesetzte Bilder. Die Nutzung auf Reisen wurde noch nicht getestet.',
 };
 
 const fr: typeof en = {
@@ -83,6 +87,7 @@ const fr: typeof en = {
   nav: ['Page', 'Voir les détails', 'Contact'],
   hero: ['Votre espace de travail.', 'Au-\u2060delà des écrans.', 'IA, éditeur de code, terminal, fichiers et Git dans des fenêtres autour de vous. Conçu pour les casques de réalité mixte autonomes. En développement.'],
   putOn: ['Enfilez', 'votre bureau'],
+  places: ['Dans l’avion', 'Dans le train', 'Sur la banquette arrière', 'Dans le bus'],
   chapters: [
     ['Tout,', 'autour de vous', 'Vos outils s’ouvrent dans des fenêtres flottantes : votre espace de travail n’a plus la taille d’un écran.', 'Fenêtre d’accueil avec projets récents, batterie, mémoire, stockage et état de l’IA locale'],
     ['Une IA', 'dans le casque', 'Posez des questions sur votre travail à un modèle de langage installé sur l’appareil. Avec un modèle local, vos conversations y restent aussi.', 'Fenêtre AI Engineer répondant à une question sur le tri de notes, avec un exemple de code'],
@@ -93,7 +98,7 @@ const fr: typeof en = {
     ['Organisez tout', 'à votre façon', 'Changez la disposition des fenêtres selon la tâche.', 'Quatre fenêtres côte à côte : IA, éditeur, terminal et Git'],
   ],
   status: ['Où nous', 'en sommes', 'DevDesk est une version alpha précoce. Les principaux outils fonctionnent sur PC et dans un émulateur Android.', 'Prochaine étape : les essais sur un vrai casque, pour le contrôle avec les mains, le confort, la vitesse et l’autonomie. DevDesk est conçu pour fonctionner sans PC ni connexion internet. Les fonctionnalités peuvent changer avant la sortie.', 'Dites-nous comment vous l’utiliseriez, ou demandez à être informé de l’ouverture des essais.', 'Nous contacter'],
-  note: 'Les fenêtres montrent une version en développement avec des données de démonstration. La scène de l’ours est une image composée.',
+  note: 'Les fenêtres montrent une version en développement avec des données de démonstration. Les scènes de l’ours et de voyage sont des images composées. L’utilisation en déplacement n’a pas encore été testée.',
 };
 
 const pt: typeof en = {
@@ -102,6 +107,7 @@ const pt: typeof en = {
   nav: ['Página', 'Ver detalhes', 'Contacto'],
   hero: ['O seu espaço de trabalho.', 'Para além dos ecrãs.', 'IA, editor de código, terminal, ficheiros e Git em janelas à sua volta. Concebido para headsets autónomos de realidade mista. Em desenvolvimento.'],
   putOn: ['Coloque', 'a sua secretária'],
+  places: ['No avião', 'No comboio', 'No banco de trás', 'No autocarro'],
   chapters: [
     ['Tudo', 'à sua volta', 'As suas ferramentas abrem em janelas flutuantes, por isso o seu espaço de trabalho já não tem o tamanho de um monitor.', 'Janela inicial com projetos recentes, bateria, memória, armazenamento e estado da IA local'],
     ['IA que funciona', 'no headset', 'Faça perguntas sobre o seu trabalho a um modelo de linguagem no dispositivo. Com um modelo local, as suas conversas também ficam lá.', 'Janela do AI Engineer a responder a uma pergunta sobre a ordenação de notas, com um exemplo de código'],
@@ -112,7 +118,7 @@ const pt: typeof en = {
     ['Organize', 'à sua maneira', 'Mude a disposição das janelas de acordo com a tarefa.', 'Quatro janelas lado a lado: IA, editor, terminal e Git'],
   ],
   status: ['Em que ponto', 'estamos', 'O DevDesk é uma versão alfa inicial. As principais ferramentas funcionam no PC e num emulador de Android.', 'O próximo passo é testar num headset real: controlo com as mãos, conforto, velocidade e autonomia da bateria. Foi concebido para funcionar sem PC nem ligação à internet. As funcionalidades podem mudar antes do lançamento.', 'Diga-nos como o utilizaria ou peça para ser avisado quando os testes abrirem.', 'Contacte-nos'],
-  note: 'As janelas mostram uma versão em desenvolvimento com dados de demonstração. A cena do urso é uma imagem composta.',
+  note: 'As janelas mostram uma versão em desenvolvimento com dados de demonstração. As cenas do urso e de viagem são imagens compostas. A utilização em viagem ainda não foi testada.',
 };
 
 const ar: typeof en = {
@@ -121,6 +127,7 @@ const ar: typeof en = {
   nav: ['الصفحة', 'إلى التفاصيل', 'اتصل بنا'],
   hero: ['مساحة عملك.', 'أبعد من الشاشات.', 'ذكاء اصطناعي ومحرر أكواد وطرفية وملفات وGit في نوافذ من حولك. مصممة لنظارات الواقع المختلط المستقلة. قيد التطوير.'],
   putOn: ['ارتدِ', 'مكتبك'],
+  places: ['في الطائرة', 'في القطار', 'في المقعد الخلفي', 'في الحافلة'],
   chapters: [
     ['كل شيء', 'من حولك', 'تفتح أدواتك في نوافذ عائمة، فلا تعود مساحة عملك محدودة بحجم الشاشة.', 'نافذة البداية وفيها المشاريع الأخيرة والبطارية والذاكرة والتخزين وحالة الذكاء الاصطناعي المحلي'],
     ['ذكاء اصطناعي', 'يعمل على النظارة', 'اطرح أسئلة عن عملك على نموذج لغوي يعمل على الجهاز. ومع النموذج المحلي تبقى محادثاتك عليه أيضًا.', 'نافذة AI Engineer تجيب عن سؤال حول ترتيب الملاحظات مع مثال برمجي'],
@@ -131,7 +138,7 @@ const ar: typeof en = {
     ['رتّبها', 'على طريقتك', 'بدّل بين ترتيبات النوافذ بما يناسب المهمة.', 'أربع نوافذ جنبًا إلى جنب: الذكاء الاصطناعي والمحرر والطرفية وGit'],
   ],
   status: ['أين وصلنا', 'الآن', 'DevDesk نسخة ألفا مبكرة. تعمل الأدوات الرئيسية على الحاسوب وفي محاكي Android.', 'الخطوة التالية هي الاختبار على نظارة حقيقية: التحكم باليدين والراحة والسرعة وعمر البطارية. وقد صُمم ليعمل دون حاسوب أو اتصال بالإنترنت. قد تتغير الميزات قبل الإصدار.', 'أخبرنا كيف ستستخدمه، أو اطلب أن نبلغك عند بدء الاختبارات.', 'تواصل معنا'],
-  note: 'تعرض النوافذ نسخة قيد التطوير ببيانات تجريبية. مشهد الدب صورة مركّبة.',
+  note: 'تعرض النوافذ نسخة قيد التطوير ببيانات تجريبية. مشاهد الدب والسفر صور مركّبة. ولم يُختبر الاستخدام أثناء السفر بعد.',
 };
 
 export const copy: Record<Locale, typeof en> = { en, es, nl, de, fr, pt, ar };
