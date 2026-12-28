@@ -63,7 +63,10 @@
     "Ceuta · Current": "Ceuta · Actual",
     "Asunción · Q2 2027 · Planned": "Asunción · T2 2027 · Previsto",
     "Cebu City · Q4 2027 · Planned": "Cebú · T4 2027 · Previsto",
-    "Support expansion timeline": "Calendario de expansión del soporte"
+    "Support expansion timeline": "Calendario de expansión del soporte",
+    "In development": "En desarrollo",
+    "Developer workspace in mixed reality": "Espacio de trabajo para desarrolladores en realidad mixta",
+    "Open OSolution DevDesk": "Abrir OSolution DevDesk"
   },
   "nl": {
     "Company": "Bedrijf",
@@ -132,7 +135,10 @@
     "Ceuta · Current": "Ceuta · Huidig",
     "Asunción · Q2 2027 · Planned": "Asunción · Q2 2027 · Gepland",
     "Cebu City · Q4 2027 · Planned": "Cebu City · Q4 2027 · Gepland",
-    "Support expansion timeline": "Tijdlijn voor uitbreiding van ondersteuning"
+    "Support expansion timeline": "Tijdlijn voor uitbreiding van ondersteuning",
+    "In development": "In ontwikkeling",
+    "Developer workspace in mixed reality": "Werkomgeving voor ontwikkelaars in mixed reality",
+    "Open OSolution DevDesk": "OSolution DevDesk openen"
   },
   "ar": {
     "SaaSolution SL — Company and product preview": "SaaSolution SL — معاينة الشركة والمنتجات",
@@ -261,7 +267,10 @@
     "Ceuta · Current": "سبتة · حالي",
     "Asunción · Q2 2027 · Planned": "أسونسيون · الربع الثاني 2027 · مخطط",
     "Cebu City · Q4 2027 · Planned": "مدينة سيبو · الربع الرابع 2027 · مخطط",
-    "Support expansion timeline": "الجدول الزمني لتوسع الدعم"
+    "Support expansion timeline": "الجدول الزمني لتوسع الدعم",
+    "In development": "قيد التطوير",
+    "Developer workspace in mixed reality": "مساحة عمل للمطورين في الواقع المختلط",
+    "Open OSolution DevDesk": "فتح OSolution DevDesk"
   },
   "pt": {
     "Software that moves": "Software que gera",
@@ -324,7 +333,10 @@
     "Ceuta · Current": "Ceuta · Atual",
     "Asunción · Q2 2027 · Planned": "Assunção · T2 2027 · Previsto",
     "Cebu City · Q4 2027 · Planned": "Cebu · T4 2027 · Previsto",
-    "Support expansion timeline": "Calendário de expansão do suporte"
+    "Support expansion timeline": "Calendário de expansão do suporte",
+    "In development": "Em desenvolvimento",
+    "Developer workspace in mixed reality": "Espaço de trabalho para programadores em realidade mista",
+    "Open OSolution DevDesk": "Abrir OSolution DevDesk"
   },
   "fr": {
     "Mission & vision": "Mission et vision",
@@ -394,7 +406,10 @@
     "Ceuta · Current": "Ceuta · Actuel",
     "Asunción · Q2 2027 · Planned": "Asunción · T2 2027 · Prévu",
     "Cebu City · Q4 2027 · Planned": "Cebu City · T4 2027 · Prévu",
-    "Support expansion timeline": "Calendrier d’expansion de l’assistance"
+    "Support expansion timeline": "Calendrier d’expansion de l’assistance",
+    "In development": "En développement",
+    "Developer workspace in mixed reality": "Espace de travail pour développeurs en réalité mixte",
+    "Open OSolution DevDesk": "Ouvrir OSolution DevDesk"
   },
   "de": {
     "Products": "Produkte",
@@ -461,6 +476,9 @@
     "Ceuta · Current": "Ceuta · Aktuell",
     "Asunción · Q2 2027 · Planned": "Asunción · Q2 2027 · Geplant",
     "Cebu City · Q4 2027 · Planned": "Cebu City · Q4 2027 · Geplant",
-    "Support expansion timeline": "Zeitplan für den Support-Ausbau"
+    "Support expansion timeline": "Zeitplan für den Support-Ausbau",
+    "In development": "In Entwicklung",
+    "Developer workspace in mixed reality": "Arbeitsumgebung für Entwickler in Mixed Reality",
+    "Open OSolution DevDesk": "OSolution DevDesk öffnen"
   }
 }

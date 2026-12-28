@@ -64,3 +64,10 @@ The current production carousel has six entries. It retains all six, with shared
 
 At verification, `/about` returned 404 on production. The separate About work on `codex/about-current` is not part of this release; the existing homepage About destination/content are preserved. The historical About/8-carousel-item checks above describe the original preview, not the current release baseline. Product copy, seven translations, hospitality grouping, corrected TV asset and the original smaller Viyra screenshot sizing are retained.
 - Production-baseline validation: build passed; lint passed with two existing warnings; 90 tests passed and one was skipped. Playwright verified nine overviews, all six current carousel links, sticky-header clearance, initial/refresh/history anchors, seven languages, 320/390/1440px layouts and zero WCAG A/AA violations in Products main content.
+
+## OSolution DevDesk (added 28 December 2026)
+
+- Label: In development. Copy follows `docs/WEBSITE_PROJECT_PAGE.md` in the OSolution VR project; the page is `/osolution`. No headset test has passed yet, so nothing is described as released.
+- The headset in `bear-visor-open`, `headset`, `visor-glass`, `card` and `og` comes from an image made by the seller of the company's headset, used with the seller's permission as reported by the site owner. The text names no headset brand.
+- The four travel backgrounds (`scene-*`) are edited Wikimedia Commons photos, CC0 or public domain: `Wizz Air Cabin Interior` (Stephen Johnes), `Interior of DBAG BR 408 004 Apmzf first class 07` (TheFrog001), `Car Back Seat` (Perman6647), `Interior of SV59 CGK at Buchanan Bus Station, 06 May 2013` (Cal Smith). They show the idea; use while travelling is untested.
+- The page text and the catalogue entry are in all seven site languages. The translations have not been reviewed by a native speaker.
