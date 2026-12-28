@@ -1,3 +1,5 @@
+import { createGaze } from './gaze';
+
 /** Runs the scroll film inside the product page. Returns a function that stops it. */
 export function runFilm(root: HTMLElement) {
   const $ = (s: string) => root.querySelector(s) as HTMLElement;
@@ -20,8 +22,11 @@ export function runFilm(root: HTMLElement) {
     return frames[frames.length - 1].slice(1);
   };
 
+  // With a mouse, the bear turns his head to look at the pointer.
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, gaze = mouse ? createGaze(bear as HTMLImageElement) : null;
+
   let vw = 0, vh = 0, W = 0, H = 0, upright = false, zoom = 1, wordRect = { l: 0, w: 1 };
-  let cur = 0, last = -1, mx = 0, my = 0, gx = 0, gy = 0, before = 0, request = 0;
+  let cur = 0, last = -1, mx = 0, my = 0, gx = 0, gy = 0, aware = 0, watching = 0, before = 0, request = 0;
   function measure() {
     vw = stage.clientWidth; vh = stage.clientHeight; upright = vw <= vh;
     W = upright ? Math.min(vw * 2.1, vh * 1.03) : Math.max(vh * 16 / 9, Math.min(vw, vh * 1.95), vw * .75); H = W * .5625;
@@ -31,6 +36,7 @@ export function runFilm(root: HTMLElement) {
     scene.style.setProperty('--w', W + 'px'); scene.style.setProperty('--word-w', wordW + 'px');
     scene.style.setProperty('--word-top', (upright ? -wordH * .35 : H - vh + vh * .15) + 'px');
     wordRect = { l: (vw - wordW) / 2, w: wordW };
+    gaze?.resize(W);
     last = -1;
   }
 
@@ -41,13 +47,13 @@ export function runFilm(root: HTMLElement) {
   const inward = (p: number) => upright ? .19 * span(p, T.across, T.grab) * (1 - ease(span(p, T.lift, T.worn))) : 0;
 
   function drawScene(p: number, time: number) {
-    const out_ = p >= T.inside + .005; scene.style.visibility = out_ ? 'hidden' : 'visible'; if (out_) { for (const e of [bear, open, glass, headset, paw]) e.style.visibility = 'hidden'; return; }
+    const out_ = p >= T.inside + .005; scene.style.visibility = out_ ? 'hidden' : 'visible'; if (out_) { if (gaze) gaze.canvas.style.visibility = 'hidden'; for (const e of [bear, open, glass, headset, paw]) e.style.visibility = 'hidden'; return; }
     const hit = Math.sin(Math.PI * span(p, T.worn - .004, T.worn + .02)), slam = Math.sin(Math.PI * span(p, .075, .125));
     const push = span(p, T.push, T.inside), s = Math.exp(Math.log(zoom) * push ** 1.7) * (1 + .018 * hit);
     // The visor's middle travels to the middle of the screen during the push.
     const fy = scene.offsetTop + H * .3765, dy = (vh / 2 - fy) * ease(push), calm = 1 - span(p, .25, T.push);
     const breathe = Math.sin(time / 1500) * .0022 * (1 - span(p, .02, .06));
-    scene.style.transform = `translate(${mx * -10 * calm + slam * 9 * Math.sin(p * 1900)}px, ${dy + slam * 6 * Math.cos(p * 1500)}px) scale(${s + breathe})`;
+    scene.style.transform = `translate(${mx * 12 * calm + slam * 9 * Math.sin(p * 1900)}px, ${dy + slam * 6 * Math.cos(p * 1500)}px) scale(${s + breathe})`;
 
     const [tx, ty, size, turn] = track(PAW, p), arc = Math.sin(Math.PI * ease(span(p, T.lift, T.worn))) * .05;
     const pawOn = p > T.swipe && p < T.gone; paw.style.visibility = pawOn ? 'visible' : 'hidden';
@@ -56,7 +62,11 @@ export function runFilm(root: HTMLElement) {
     const [hx, hy, hs, hr] = track(SET, p), landed = p >= T.worn;
     headset.style.visibility = p > .105 && !landed ? 'visible' : 'hidden';
     headset.style.transform = `translate(${(hx + inward(p) - .5) * W}px, ${(hy - .3796 - arc) * H}px) rotate(${hr}deg) scale(${hs})`;
-    bear.style.visibility = landed ? 'hidden' : 'visible'; open.style.visibility = 'visible'; open.style.opacity = landed ? '1' : '.001'; // kept ready, so the switch has no hitch
+    // He looks ahead again before the headset reaches his face, so it lands in the right place.
+    const heed = 1 - ease(span(p, T.grab, T.lift + .04)), face = (scene.offsetTop + H * .42) / vh * 2 - 1;
+    const turned = !landed && !!gaze?.turn(clamp(mx * 1.25, -1, 1) * heed, clamp((my - face) * 1.1, -1, 1) * heed * watching);
+    if (gaze) gaze.canvas.style.visibility = turned ? 'visible' : 'hidden';
+    bear.style.visibility = landed || turned ? 'hidden' : 'visible'; open.style.visibility = 'visible'; open.style.opacity = landed ? '1' : '.001'; // kept ready, so the switch has no hitch
     show(glass, landed ? 1 - ease(span(p, T.boot, T.push + .035)) : .003);
 
     // The claws take the name with them.
@@ -96,17 +106,19 @@ export function runFilm(root: HTMLElement) {
     const beat = Math.min(6, (time - before) * .06); before = time;
     const goal = target(); cur += (goal - cur) * (1 - .86 ** beat); if (Math.abs(goal - cur) < .00002) cur = goal;
     mx += (gx - mx) * (1 - .94 ** beat); my += (gy - my) * (1 - .94 ** beat);
-    const idle = cur === last && Math.abs(gx - mx) < .002 && Math.abs(gy - my) < .002;
+    watching += (aware - watching) * (1 - .94 ** beat);
+    const idle = cur === last && Math.abs(aware - watching) < .002 && Math.abs(gx - mx) < .002 && Math.abs(gy - my) < .002;
     if (!idle || cur < .06) {
       drawScene(cur, time); drawWorld(cur);
       show(intro, 1 - span(cur, .025, .065)); show(puton, Math.min(span(cur, .285, .31), 1 - span(cur, .365, .385)));
     }
     last = cur; request = requestAnimationFrame(frame);
   }
-  const point = (e: PointerEvent) => { gx = e.clientX / vw * 2 - 1; gy = e.clientY / vh * 2 - 1; };
+  const point = (e: PointerEvent) => { gx = e.clientX / vw * 2 - 1; gy = e.clientY / vh * 2 - 1; aware = 1; };
+  const leave = () => { gx = gy = aware = 0; };
   addEventListener('resize', measure);
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', point, { passive: true });
+  if (mouse) { addEventListener('pointermove', point, { passive: true }); document.documentElement.addEventListener('pointerleave', leave); }
   root.querySelectorAll<HTMLImageElement>('.osd-stage img').forEach(i => { i.decode().catch(() => {}); });
   measure(); cur = target(); request = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(request); removeEventListener('resize', measure); removeEventListener('pointermove', point); };
+  return () => { cancelAnimationFrame(request); removeEventListener('resize', measure); removeEventListener('pointermove', point); document.documentElement.removeEventListener('pointerleave', leave); gaze?.stop(); };
 }

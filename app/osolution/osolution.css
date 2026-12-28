@@ -54,7 +54,7 @@
   html.cine & .osd-scene { left: 50%; bottom: 0; width: var(--w); height: calc(var(--w) * .5625); margin-left: calc(var(--w) / -2); transform-origin: 50% 37.65%; will-change: transform; }
   html.cine & .osd-rig { position: absolute; inset: 0; }
   html.cine & .osd-rig img { position: absolute; max-width: none; }
-  html.cine & :is(.osd-bear, .osd-open) { inset: 0; width: 100%; height: 100%; }
+  html.cine & :is(.osd-bear, .osd-gaze, .osd-open) { inset: 0; width: 100%; height: 100%; }
   html.cine & .osd-open { box-shadow: 0 0 0 100vh var(--ink); outline: 4px solid var(--ink); outline-offset: -3px; visibility: hidden; }
   html.cine & :is(.osd-glass, .osd-headset) { left: 32.738%; top: 19.048%; width: 34.524%; height: 37.831%; }
   html.cine & .osd-glass { visibility: hidden; }
