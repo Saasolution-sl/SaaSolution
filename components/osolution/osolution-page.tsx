@@ -72,7 +72,7 @@ export function OSolutionPage() {
         </div>
 
         <header className="osd-bar">
-          <Link className="osd-maker" href="/">SaaSolution</Link>
+          <Link className="osd-maker" href="/">SaaSolution <sup>SL</sup></Link>
           <img className="osd-product" src={at('osolution-devdesk-line-white.svg')} alt="OSolution DevDesk" />
           <nav aria-label={t.nav[0]}><a href="#status">{t.nav[1]}</a><Link className="osd-contact" href="/#contact">{t.nav[2]}</Link><DriveLanguageSwitcher compact /></nav>
         </header>
