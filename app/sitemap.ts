@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/drive/privacy`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${baseUrl}/drive/terms`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${baseUrl}/connectgrid`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/osolution`, changeFrequency: 'monthly', priority: 0.8 },
     ...langs.flatMap((lang) => pageKeys.map((key) => ({
       url: absoluteUrl(lang, key),
       changeFrequency: 'monthly' as const,

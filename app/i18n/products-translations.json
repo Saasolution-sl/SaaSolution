@@ -58,7 +58,9 @@
     "Keep local files accessible and sync approved folders through Cubbit when connected.": "Mantén accesibles los archivos locales y sincroniza carpetas autorizadas mediante Cubbit cuando haya conexión.",
     "Hospitality applications": "Aplicaciones de hospitalidad",
     "A real-estate platform in development for property teams and luxury brokerages.": "Una plataforma inmobiliaria en desarrollo para equipos de gestión de propiedades y agencias de lujo.",
-    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Diseñada para reunir inventario inmobiliario, recorridos de compradores, gestión de contenidos y coordinación de operaciones internacionales en un espacio de trabajo para clientes."
+    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Diseñada para reunir inventario inmobiliario, recorridos de compradores, gestión de contenidos y coordinación de operaciones internacionales en un espacio de trabajo para clientes.",
+    "A developer workspace in floating windows, with AI that can run on the headset itself.": "Un espacio de trabajo para desarrolladores en ventanas flotantes, con IA que puede funcionar en el propio visor.",
+    "Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.": "Diseñado para tener a tu alrededor, en realidad mixta, el chat con IA, el editor de código, la terminal, los archivos y Git."
   },
   "nl": {
     "Products — SaaSolution SL": "Producten — SaaSolution SL",
@@ -119,7 +121,9 @@
     "Keep local files accessible and sync approved folders through Cubbit when connected.": "Houd lokale bestanden toegankelijk en synchroniseer goedgekeurde mappen via Cubbit zodra er verbinding is.",
     "Hospitality applications": "Hospitality-applicaties",
     "A real-estate platform in development for property teams and luxury brokerages.": "Een vastgoedplatform in ontwikkeling voor vastgoedteams en luxemakelaars.",
-    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Ontworpen om vastgoedaanbod, kopertrajecten, contentbeheer en internationale dealcoördinatie samen te brengen in één klantwerkruimte."
+    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Ontworpen om vastgoedaanbod, kopertrajecten, contentbeheer en internationale dealcoördinatie samen te brengen in één klantwerkruimte.",
+    "A developer workspace in floating windows, with AI that can run on the headset itself.": "Een werkomgeving voor ontwikkelaars in zwevende vensters, met AI die op de headset zelf kan draaien.",
+    "Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.": "Ontworpen om AI-chat, code-editor, terminal, bestanden en Git in mixed reality om je heen te houden."
   },
   "ar": {
     "Products — SaaSolution SL": "المنتجات — SaaSolution SL",
@@ -180,7 +184,9 @@
     "Keep local files accessible and sync approved folders through Cubbit when connected.": "أبقِ الملفات المحلية متاحة وزامن المجلدات المعتمدة عبر Cubbit عند الاتصال.",
     "Hospitality applications": "تطبيقات الضيافة",
     "A real-estate platform in development for property teams and luxury brokerages.": "منصة عقارية قيد التطوير لفرق العقارات ووكالات الوساطة الفاخرة.",
-    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "مصممة لجمع قوائم العقارات ورحلات المشترين وإدارة المحتوى وتنسيق الصفقات الدولية في مساحة عمل واحدة للعملاء."
+    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "مصممة لجمع قوائم العقارات ورحلات المشترين وإدارة المحتوى وتنسيق الصفقات الدولية في مساحة عمل واحدة للعملاء.",
+    "A developer workspace in floating windows, with AI that can run on the headset itself.": "مساحة عمل للمطورين في نوافذ عائمة، مع ذكاء اصطناعي يمكن أن يعمل على النظارة نفسها.",
+    "Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.": "مصممة لإبقاء محادثة الذكاء الاصطناعي ومحرر الأكواد والطرفية والملفات وGit من حولك في الواقع المختلط."
   },
   "pt": {
     "Products — SaaSolution SL": "Produtos — SaaSolution SL",
@@ -241,7 +247,9 @@
     "Keep local files accessible and sync approved folders through Cubbit when connected.": "Mantenha os ficheiros locais acessíveis e sincronize pastas aprovadas através do Cubbit quando houver ligação.",
     "Hospitality applications": "Aplicações de hospitalidade",
     "A real-estate platform in development for property teams and luxury brokerages.": "Uma plataforma imobiliária em desenvolvimento para equipas de propriedades e agências de luxo.",
-    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Concebida para reunir o inventário de imóveis, percursos dos compradores, gestão de conteúdos e coordenação de negócios internacionais num espaço de trabalho para clientes."
+    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Concebida para reunir o inventário de imóveis, percursos dos compradores, gestão de conteúdos e coordenação de negócios internacionais num espaço de trabalho para clientes.",
+    "A developer workspace in floating windows, with AI that can run on the headset itself.": "Um espaço de trabalho para programadores em janelas flutuantes, com IA que pode funcionar no próprio headset.",
+    "Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.": "Concebido para manter à sua volta, em realidade mista, o chat com IA, o editor de código, o terminal, os ficheiros e o Git."
   },
   "fr": {
     "Products — SaaSolution SL": "Produits — SaaSolution SL",
@@ -302,7 +310,9 @@
     "Keep local files accessible and sync approved folders through Cubbit when connected.": "Gardez les fichiers locaux accessibles et synchronisez les dossiers approuvés via Cubbit dès la connexion.",
     "Hospitality applications": "Applications pour l’hospitalité",
     "A real-estate platform in development for property teams and luxury brokerages.": "Une plateforme immobilière en développement pour les équipes de gestion de biens et les agences de luxe.",
-    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Conçue pour réunir l’inventaire immobilier, les parcours acheteurs, la gestion de contenu et la coordination des transactions internationales dans un espace client unique."
+    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Conçue pour réunir l’inventaire immobilier, les parcours acheteurs, la gestion de contenu et la coordination des transactions internationales dans un espace client unique.",
+    "A developer workspace in floating windows, with AI that can run on the headset itself.": "Un espace de travail pour développeurs en fenêtres flottantes, avec une IA qui peut fonctionner sur le casque lui-même.",
+    "Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.": "Conçu pour garder autour de vous, en réalité mixte, le chat IA, l’éditeur de code, le terminal, les fichiers et Git."
   },
   "de": {
     "Products — SaaSolution SL": "Produkte — SaaSolution SL",
@@ -363,6 +373,8 @@
     "Keep local files accessible and sync approved folders through Cubbit when connected.": "Halten Sie lokale Dateien verfügbar und synchronisieren Sie freigegebene Ordner bei Verbindung über Cubbit.",
     "Hospitality applications": "Hospitality-Anwendungen",
     "A real-estate platform in development for property teams and luxury brokerages.": "Eine Immobilienplattform in Entwicklung für Immobilienteams und Luxusmakler.",
-    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Entwickelt, um Immobilienbestand, Käuferprozesse, Content-Management und internationale Transaktionskoordination in einem Kundenarbeitsbereich zusammenzuführen."
+    "Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.": "Entwickelt, um Immobilienbestand, Käuferprozesse, Content-Management und internationale Transaktionskoordination in einem Kundenarbeitsbereich zusammenzuführen.",
+    "A developer workspace in floating windows, with AI that can run on the headset itself.": "Ein Arbeitsbereich für Entwickler in schwebenden Fenstern, mit KI, die direkt auf dem Headset laufen kann.",
+    "Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.": "Entwickelt, um KI-Chat, Code-Editor, Terminal, Dateien und Git in Mixed Reality um Sie herum anzuordnen."
   }
 }

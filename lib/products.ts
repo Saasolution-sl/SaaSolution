@@ -17,6 +17,7 @@ const details: Record<string, Omit<Product, 'id' | 'name'>> = {
   drive: { summary: 'A private cloud storage preview with production storage connections still in development.', benefit: 'Explore a privacy-focused approach to storing and accessing files.', audience: ['Businesses'], status: 'In development', image: '/og.png', internal: '/drive' },
   hospitalitytv: { summary: 'An in-room TV guest portal for property information, services and local recommendations.', benefit: 'Give guests multilingual information on the screen already in their room.', audience: ['Businesses'], status: 'Available', image: '/projects/hospitalitytv-dashboard.webp', website: 'https://hospitalitytv.es/en', features: 'https://hospitalitytv.es/en#dash', pricing: 'https://hospitalitytv.es/en/pricing' },
   viyra: { summary: 'A real-estate platform in development for property teams and luxury brokerages.', benefit: 'Designed to bring property inventory, buyer journeys, content operations and international deal coordination into one client workspace.', audience: ['Businesses'], status: 'In development', image: '/projects/viyra-preview.png' },
+  osolution: { summary: 'A developer workspace in floating windows, with AI that can run on the headset itself.', benefit: 'Designed to keep AI chat, code editor, terminal, files and Git around you in mixed reality.', audience: ['Businesses'], status: 'In development', image: '/osolution/card.webp', internal: '/osolution' },
   nfticketservice: { summary: 'Digital ticketing, access and high-trust event credentials.', benefit: 'Discuss your event ticketing and access requirements with the team.', audience: ['Businesses'] },
   hospitalityops: { summary: 'Housekeeping, maintenance and field-task coordination for hospitality teams.', benefit: 'Assign work, follow progress and coordinate cleaning and maintenance partners.', audience: ['Businesses', 'Partners'], website: 'https://hospitalityops.es/en', features: 'https://hospitalityops.es/en#features', pricing: 'https://hospitalityops.es/en#pricing', contact: 'mailto:info@saasolution.es' },
 };
@@ -27,7 +28,8 @@ export const hospitalityProductIds = ['hospitalityos', 'hospitalitytv', 'hospita
 const inventory = [
   ...projects.map(p => ({ id: p.id, name: p.id === 'connectgrid' ? 'ConnectGrid' : p.name })),
   ...productPages.filter(p => !projects.some(project => project.id === p.slug)).map(p => ({ id: p.slug, name: p.title })),
-  // Retain the two additional product overviews reviewed for this release.
+  // Products without a carousel entry.
+  { id: 'osolution', name: 'OSolution DevDesk' },
   { id: 'viyra', name: 'Viyra' },
   { id: 'nfticketservice', name: 'NFTicketservice' },
 ];
