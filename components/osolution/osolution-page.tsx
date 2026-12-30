@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { DriveLanguageSwitcher, useSiteLocale } from '../../app/i18n/language-provider';
 import { copy } from './copy';
 import { runFilm } from './film';
+import { changeDates, formatDate, progress, updatedOn } from './progress';
 
 const at = (file: string) => `/osolution/${file}`;
 /** Where the wearer sits, and which place each chapter happens in. */
@@ -23,6 +24,7 @@ const windows = [
 export function OSolutionPage() {
   const { locale } = useSiteLocale();
   const t = copy[locale];
+  const now = progress[locale];
   const dir = locale === 'ar' ? 'rtl' : undefined; // the film keeps its layout, only the text turns
   const page = useRef<HTMLElement>(null);
 
@@ -88,6 +90,28 @@ export function OSolutionPage() {
         <p className="osd-lead">{t.status[2]}</p><p>{t.status[3]}</p><p>{t.status[4]}</p>
         <Link className="osd-button" href="/#contact">{t.status[5]}</Link>
       </div>
+    </section>
+
+    <section className="osd-progress" aria-labelledby="osd-features" dir={dir}>
+      <div className="osd-progress-head">
+        <h2 id="osd-features">{now.title[0]} <em>{now.title[1]}</em></h2>
+        <p>{now.updated} <time dateTime={updatedOn}>{formatDate(updatedOn, locale)}</time></p>
+      </div>
+      {now.groups.map(([title, text, items]) => <div className="osd-group" key={title}>
+        <div><h3>{title}</h3><p>{text}</p></div>
+        <dl>{items.map(([name, what]) => <div key={name}><dt>{name}</dt><dd>{what}</dd></div>)}</dl>
+      </div>)}
+    </section>
+
+    <section className="osd-progress osd-changes" aria-labelledby="osd-changes" dir={dir}>
+      <div className="osd-progress-head">
+        <h2 id="osd-changes">{now.changesTitle[0]} <em>{now.changesTitle[1]}</em></h2>
+        <p>{now.changesText}</p>
+      </div>
+      {now.changes.map((lines, i) => <div className="osd-group" key={changeDates[i]}>
+        <h3><time dateTime={changeDates[i]}>{formatDate(changeDates[i], locale)}</time></h3>
+        <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
+      </div>)}
       <p className="osd-note">{t.note}</p>
     </section>
   </main>;
