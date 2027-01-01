@@ -4,6 +4,7 @@ import { OSolutionPage } from '../../components/osolution/osolution-page';
 import { InlineScript } from '../../components/osolution/inline-script';
 import { copy } from '../../components/osolution/copy';
 import './osolution.css';
+import './devcore.css';
 
 const { title, description } = copy.en;
 
