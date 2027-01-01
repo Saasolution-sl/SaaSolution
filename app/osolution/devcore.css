@@ -1,0 +1,99 @@
+/* DevCore announcement on the OSolution page. Uses the variables, buttons and ruled lists of osolution.css. */
+.osd-core {
+  --blue: #2759ff; --gap: clamp(64px, 8vw, 136px); --soft: #c9c7c0;
+  position: relative; z-index: 1; background: #0b0c0f; color: var(--paper); font-size: 18px; scroll-margin-top: 0;
+  h3 { margin: 0; font-size: clamp(38px, 5vw, 84px); font-weight: 900; letter-spacing: -.06em; line-height: .98; text-wrap: balance; }
+  h3 em { font-family: var(--serif); font-weight: 400; letter-spacing: -.04em; }
+  h4 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+  dl, figure { margin: 0; }
+  dt { font-weight: 700; }
+  dd { margin: 0; text-wrap: pretty; }
+
+  .osd-core-head { display: grid; grid-template-columns: 1.4fr 1fr; align-items: end; gap: 20px 6vw; margin-bottom: clamp(28px, 3.6vw, 60px); }
+  .osd-core-head p { max-width: 48ch; color: var(--soft); }
+
+  .osd-core-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
+  .osd-core-hero > div { display: grid; gap: 22px; padding: var(--gap) 0 var(--gap) var(--pad); padding-inline: var(--pad) 0; }
+  .osd-core-hero h2 { font-size: clamp(42px, 5.3vw, 96px); letter-spacing: -.06em; }
+  .osd-core-hero h2 em { display: block; }
+  .osd-core-hero p { max-width: 56ch; color: #e3e1da; }
+  .osd-core-hero .osd-core-label { color: var(--yellow); font-weight: 700; font-size: 16px; }
+  .osd-core-hero .osd-core-campaign { color: #fff; font-weight: 700; }
+  .osd-core-hero img { width: 100%; height: 100%; min-height: 560px; object-fit: cover; }
+  .osd-button { background: var(--yellow); color: var(--ink); }
+  .osd-button:hover { background: #fff; }
+
+  .osd-core-film { padding: var(--gap) var(--pad); }
+  .osd-player { position: relative; }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 18px; background: #000; }
+  .osd-player button { position: absolute; left: clamp(16px, 2.4vw, 40px); top: clamp(16px, 2.4vw, 40px); display: flex; align-items: center; gap: 12px; padding: 15px 26px; border: 0; border-radius: 99px; background: var(--yellow); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .osd-player button:hover { background: #fff; }
+  .osd-player button span { border: 7px solid transparent; border-left: 12px solid currentColor; border-right: 0; }
+  :is(video, button, input):focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+
+  .osd-core-modes { padding: 0 var(--pad) var(--gap); }
+  .osd-core-connect { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px 5vw; align-items: center; }
+  [role=radiogroup] { display: grid; }
+  label { display: grid; grid-template-columns: 24px 1fr; gap: 16px; padding: 20px 0; border-top: 1px solid rgba(255, 255, 255, .22); cursor: pointer; }
+  label:last-child { border-bottom: 1px solid rgba(255, 255, 255, .22); }
+  label span { color: var(--soft); }
+  label strong { display: block; margin-bottom: 2px; font-size: 21px; letter-spacing: -.02em; color: var(--paper); }
+  label:has(:checked) strong { color: var(--yellow); }
+  input { width: 20px; height: 20px; margin: 6px 0 0; accent-color: var(--yellow); }
+  .osd-diagram { width: 100%; height: auto; border-radius: 18px; background: #15171c; direction: ltr;
+    text { fill: var(--paper); font-size: 22px; font-weight: 700; text-anchor: middle; }
+    .small { font-size: 18px; font-weight: 500; fill: var(--soft); }
+    .body { fill: #2a2d35; stroke: #5b606d; stroke-width: 2; } .shell { fill: #eceae4; } .glass { fill: #0b0c0f; } .slot { fill: #0b0c0f; } .lit { fill: var(--yellow); }
+    .place { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 2; stroke-dasharray: 5 8; }
+    .line { fill: none; stroke: #4b505c; stroke-width: 4; stroke-linecap: round; }
+    .flow { fill: none; stroke: var(--yellow); stroke-width: 6; stroke-linecap: round; stroke-dasharray: .1 42; animation: osd-flow 1.5s linear infinite; }
+    .back { stroke: #7f9cff; stroke-dashoffset: 21; animation-name: osd-flow-back; }
+  }
+  .osd-diagram[data-mode=direct] .line { stroke-dasharray: 2 12; }
+  .osd-diagram[data-mode=usb] .line:first-of-type { stroke-width: 10; }
+  @media (prefers-reduced-motion: reduce) { .flow { animation: none !important; } }
+
+  .osd-core-paper { --soft: #55534d; display: grid; gap: var(--gap); padding: var(--gap) var(--pad) clamp(32px, 4vw, 64px); background: var(--paper); color: var(--ink); font-size: 17px; }
+  .osd-core-split dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6vw; }
+  .osd-core-split dl > div { padding-top: 18px; border-top: 2px solid var(--ink); }
+  .osd-core-split dt { font-size: 22px; letter-spacing: -.02em; }
+  .osd-core-split > p { margin-top: 32px; max-width: 76ch; color: var(--soft); }
+  .osd-core-specs > img { width: 100%; border-radius: 18px; }
+  table { width: 100%; margin: 28px 0 var(--gap); border-collapse: collapse; table-layout: fixed; }
+  caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(th, td) { padding: 14px 12px 14px 0; padding-inline: 0 12px; text-align: start; vertical-align: top; border-bottom: 1px solid rgba(0, 0, 0, .16); overflow-wrap: break-word; }
+  th { font-weight: 700; }
+  thead :is(th, td) { border-bottom: 2px solid var(--ink); font-size: 22px; letter-spacing: -.02em; }
+  .osd-group ul { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px 32px; }
+  .osd-core-heads .osd-group { padding: 20px 0 24px; border-top-width: 1px; }
+  .osd-core-heads li { font-weight: 700; }
+  .osd-core-places { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.6vw, 28px); }
+  .osd-core-places img { width: 100%; border-radius: 14px; }
+  figcaption { margin-top: 10px; font-size: 15px; color: var(--soft); }
+  .osd-core-people dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6vw; margin-top: clamp(28px, 3.6vw, 56px); }
+  .osd-core-people dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 4px 24px; padding: 16px 0; border-top: 1px solid rgba(0, 0, 0, .2); }
+  .osd-note { margin-top: 0; }
+
+  @media (max-width: 860px) {
+    .osd-core-head, .osd-core-hero, .osd-core-connect, .osd-core-people dl { grid-template-columns: 1fr; }
+    .osd-core-hero > div { padding: var(--gap) var(--pad) 40px; }
+    .osd-core-hero img { min-height: 0; }
+    .osd-diagram { order: -1; }
+    .osd-core-split dl { grid-template-columns: 1fr; gap: 28px; }
+  }
+  @media (max-width: 760px) {
+    .osd-player { margin-inline: calc(var(--pad) * -1); }
+    video { border-radius: 0; }
+    .osd-core-people dl > div { grid-template-columns: 1fr; }
+    .osd-core-places { grid-template-columns: 1fr; }
+    table { font-size: 14px; hyphens: auto; }
+    thead :is(th, td) { font-size: 15px; }
+    :is(th, td) { padding-inline: 0 8px; }
+  }
+
+  &:lang(ar) :is(h3, h3 em, h4, dt, strong, thead th) { letter-spacing: normal; line-height: 1.3; }
+  &:lang(ar) h3 em { font-family: inherit; font-style: normal; }
+}
+@keyframes osd-flow { to { stroke-dashoffset: -42.1; } }
+@keyframes osd-flow-back { to { stroke-dashoffset: 63.1; } }
+@media (max-width: 860px) { .osd .osd-nav-core { display: none; } } /* no room next to the language menu; the link under the title does the same */

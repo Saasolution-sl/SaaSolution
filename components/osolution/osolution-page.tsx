@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useLayoutEffect, useRef } from 'react';
 import { DriveLanguageSwitcher, useSiteLocale } from '../../app/i18n/language-provider';
 import { copy } from './copy';
+import { devcore } from './devcore';
+import { DevCoreSection } from './devcore-section';
 import { runFilm } from './film';
 import { changeDates, formatDate, progress, updatedOn } from './progress';
 
@@ -76,13 +78,15 @@ export function OSolutionPage() {
         <header className="osd-bar">
           <Link className="osd-maker" href="/">SaaSolution <sup>SL</sup></Link>
           <img className="osd-product" src={at('osolution-devdesk-line-white.svg')} alt="OSolution DevDesk" />
-          <nav aria-label={t.nav[0]}><a href="#status">{t.nav[1]}</a><Link className="osd-contact" href="/#contact">{t.nav[2]}</Link><DriveLanguageSwitcher compact /></nav>
+          <nav aria-label={t.nav[0]}><a className="osd-nav-core" href="#devcore">DevCore</a><a href="#status">{t.nav[1]}</a><Link className="osd-contact" href="/#contact">{t.nav[2]}</Link><DriveLanguageSwitcher compact /></nav>
         </header>
 
-        <div className="osd-intro"><h1 dir={dir}>{t.hero[0]} <em>{t.hero[1]}</em></h1><p dir={dir}>{t.hero[2]}</p></div>
+        <div className="osd-intro"><h1 dir={dir}>{t.hero[0]} <em>{t.hero[1]}</em></h1><p dir={dir}>{t.hero[2]}</p><a className="osd-new" href="#devcore" dir={dir}>{devcore[locale].label}</a></div>
         <div className="osd-puton" dir={dir}><h2>{t.putOn[0]} <em>{t.putOn[1]}</em></h2></div>
       </div>
     </section>
+
+    <DevCoreSection locale={locale} dir={dir} />
 
     <section className="osd-status" id="status" dir={dir}>
       <h2>{t.status[0]} <em>{t.status[1]}</em></h2>

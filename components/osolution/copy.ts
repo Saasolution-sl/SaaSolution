@@ -1,6 +1,6 @@
 import type { Locale } from '../../app/i18n/language-provider';
 
-/** Page text for every site language. The text names no headset brand on purpose. */
+/** Page text for every site language. This text names no headset brand on purpose; the DevCore text (devcore.ts) does. */
 const en = {
   title: 'OSolution DevDesk | Developer workspace in mixed reality',
   description: 'AI, code editor, terminal, files and Git in floating windows. A mixed reality workspace for developers, in development at SaaSolution.',
